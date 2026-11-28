@@ -1,10 +1,11 @@
 import { ALL_BRUSHES, BRUSH_FILES, PAPERS, brushFamily, paperId, paperTexture } from "./catalog";
 import { fileBlob } from "./exportFile";
-import { layoutPages, paintText, type Layout } from "./pageLayout";
+import { layoutPages, paintText, type Layout, type VerticalPunctuation } from "./pageLayout";
 
 let outputFont: Promise<ArrayBuffer> | undefined;
 const textures = new Map<string, HTMLImageElement>();
 const loadingTextures = new Map<string, Promise<void>>();
+const punctuationInk = new Map<string, VerticalPunctuation>();
 
 function loadTexture(paper: string) {
   const url = paperTexture(paper);
@@ -55,6 +56,47 @@ function canvas(width: number, height: number) {
 export function releaseCanvas(node: HTMLCanvasElement) {
   node.width = 0;
   node.height = 0;
+}
+
+function measureVerticalPunctuation(brush: string) {
+  const cached = punctuationInk.get(brush);
+  if (cached) return cached;
+  let probe: HTMLCanvasElement | undefined;
+  try {
+    const edge = 128;
+    const em = 64;
+    const center = 64;
+    const baseline = 80;
+    const { node, context } = canvas(edge, edge);
+    probe = node;
+    context.font = `${em}px ${brushFamily(brush, true)}`;
+    context.textAlign = "center";
+    context.direction = "ltr";
+
+    function measure(glyph: string) {
+      context.clearRect(0, 0, edge, edge);
+      context.fillText(glyph, center, baseline);
+      // WebKit's horizontal TextMetrics can include blank space inside a CJK glyph.
+      const pixels = context.getImageData(0, 0, edge, edge).data;
+      let right = 0;
+      let top = edge;
+      for (let index = 3; index < pixels.length; index += 4) {
+        if (pixels[index] < 96) continue;
+        right = Math.max(right, Math.floor(index / 4) % edge + 1);
+        top = Math.min(top, Math.floor(index / (4 * edge)));
+      }
+      if (top === edge) throw new Error("Could not measure punctuation");
+      return { right: (right - center) / em, top: (top - baseline) / em };
+    }
+
+    const marks = { "、": measure("、"), "。": measure("。") };
+    punctuationInk.set(brush, marks);
+    return marks;
+  } catch {
+    return undefined;
+  } finally {
+    if (probe) releaseCanvas(probe);
+  }
 }
 
 function fontSample({ cover, text }: Parameters<typeof layoutPages>[1]) {
@@ -116,7 +158,9 @@ export function paintPage(layout: Layout, index: number, longEdge: number) {
       context.stroke();
       context.restore();
     }
-    paintText(context, pages[index], appearance);
+    const marks = pages[index].lines.some((line) => line.vertical && /[、。]/u.test(line.text))
+      ? measureVerticalPunctuation(appearance.brush) : undefined;
+    paintText(context, pages[index], appearance, marks);
     if (context.isContextLost?.()) throw new Error("exportFailed");
     return node;
   } catch (error) {

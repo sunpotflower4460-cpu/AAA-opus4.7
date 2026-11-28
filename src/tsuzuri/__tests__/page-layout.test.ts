@@ -1,11 +1,37 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { BASIC_APPEARANCE, blankCover } from "../model";
-import { BOOK_TYPESETTING, layoutPages } from "../pageLayout";
+import { BOOK_TYPESETTING, layoutPages, paintText, type Line } from "../pageLayout";
 
 const context = {
   measureText: (text: string) => ({ width: text.length * 12 }),
 } as CanvasRenderingContext2D;
 const book = { ...BOOK_TYPESETTING, contentsTitle: "目次", untitled: "無題" };
+
+it("places the ink of Japanese commas and stops in the upper-right of their vertical cells", () => {
+  const fillText = vi.fn<(text: string, x: number, y: number) => void>();
+  const ink = vi.fn(() => ({ actualBoundingBoxAscent: -2 }));
+  const canvas = { fillText, measureText: ink } as unknown as CanvasRenderingContext2D;
+  const line: Line = { text: "前、後。", x: 30, y: 20, size: 14, vertical: true, rtl: false, advance: 14 * 1.13 * 4, sideways: [] };
+  const marks = { "、": { right: -0.2, top: 0.15 }, "。": { right: -0.25, top: -0.24 } };
+  paintText(canvas, { section: "body", lines: [line] }, BASIC_APPEARANCE, marks);
+
+  const inkCenter = 30 + 14 / 2;
+  for (const index of [1, 3]) {
+    const [glyph, x, y] = fillText.mock.calls[index];
+    const cellTop = line.y + index * 14 * 1.13;
+    expect(glyph).toBe(line.text[index]);
+    const edge = marks[glyph as keyof typeof marks];
+    expect(x + edge.right * 14).toBeCloseTo(inkCenter + 14 * 0.39);
+    expect(y + edge.top * 14).toBeCloseTo(cellTop + 14 * 0.11);
+  }
+  expect(fillText.mock.calls[2][1]).toBe(inkCenter);
+
+  fillText.mockClear();
+  ink.mockClear();
+  paintText(canvas, { section: "body", lines: [{ ...line, vertical: false }] }, BASIC_APPEARANCE);
+  expect(ink).not.toHaveBeenCalled();
+  expect(fillText).toHaveBeenCalledExactlyOnceWith("前、後。", line.x, line.y);
+});
 
 it("keeps wrapped vertical URLs sideways without changing their original text", () => {
   const url = "https://example.test/" + "long-path/".repeat(40) + "?key=word";

@@ -30,6 +30,7 @@ export type Line = {
   sideways: SidewaysRun[];
 };
 export type PageSection = "cover" | "contents" | "body";
+export type VerticalPunctuation = Record<"、" | "。", { right: number; top: number }>;
 type PassageStart = { page: number; left: number | null; top: number };
 export type ContentsLink = { title: string; destination: PassageStart; rect: [number, number, number, number] };
 export type Page = {
@@ -46,7 +47,9 @@ export type Layout = {
 export const PAGE_DIMENSIONS: Record<PageSize, readonly [number, number]> = {
   A5: [419.53, 595.28], A6: [297.64, 419.53], square: [420, 420], portrait: [360, 640],
 };
-const MARGIN = 31;
+export const PDF_PAGE_MARGIN = 31;
+export const PDF_POINTS_PER_MM = 72 / 25.4;
+const MARGIN = PDF_PAGE_MARGIN;
 const CONTENTS_SIZE = 12;
 const CONTENTS_FIRST_ROW = MARGIN + 59;
 const CONTENTS_ROW_HEIGHT = 22;
@@ -58,6 +61,10 @@ const VERTICAL_FORMS: Record<string, string> = {
 };
 const NO_START = /^[、。，．！？）」』】〕〉》］…ー]/u;
 const NO_END = /^[（「『【〔〈《［]/u;
+
+export function isRightBindingMargin(binding: Appearance["binding"], pageIndex: number) {
+  return (binding === "right") === (pageIndex % 2 === 0);
+}
 
 function font(size: number, brush: string) {
   return `${size}px ${brushFamily(brush, true)}`;
@@ -141,13 +148,13 @@ export function layoutPages(
   const bodySize = book?.fontSize ?? BOOK_TYPESETTING.fontSize;
   const bodyLeading = book?.lineSpacing ?? BOOK_TYPESETTING.lineSpacing;
   const chapterSize = Math.round(bodySize * 19 / 14);
-  const gutter = (book?.gutterMm ?? 0) * 72 / 25.4;
+  const gutter = (book?.gutterMm ?? 0) * PDF_POINTS_PER_MM;
   const pages: Page[] = [];
   let page: Page;
   let cursor = MARGIN;
 
   function margins(index: number) {
-    const innerRight = (appearance.binding === "right") === (index % 2 === 0);
+    const innerRight = isRightBindingMargin(appearance.binding, index);
     return { innerRight, left: MARGIN + (innerRight ? 0 : gutter), right: MARGIN + (innerRight ? gutter : 0) };
   }
 
@@ -282,7 +289,7 @@ export function layoutPages(
   return { width, height, pages, appearance, surface, metadata: book ? { title: cover?.title ?? "", author: cover?.author ?? "" } : undefined };
 }
 
-export function paintText(context: CanvasRenderingContext2D, page: Page, appearance: Appearance) {
+export function paintText(context: CanvasRenderingContext2D, page: Page, appearance: Appearance, punctuation?: VerticalPunctuation) {
   for (const line of page.lines) {
     context.font = font(line.size, appearance.brush);
     if (!line.vertical) {
@@ -299,7 +306,17 @@ export function paintText(context: CanvasRenderingContext2D, page: Page, appeara
     function paintUpright(text: string) {
       for (const { segment } of graphemeSegments(text)) {
         const glyph = VERTICAL_FORMS[segment] ?? segment;
-        context.fillText(glyph, center, y);
+        if (glyph === "、" || glyph === "。") {
+          // Place the ink in the upper-right of its vertical character cell.
+          const ink = punctuation?.[glyph];
+          const right = center + line.size * 0.39;
+          const top = y - line.size * 0.67;
+          const inkRight = (ink?.right ?? -0.2) * line.size;
+          const inkTop = ink ? ink.top * line.size : -context.measureText(glyph).actualBoundingBoxAscent;
+          context.fillText(glyph, right - inkRight, top - inkTop);
+        } else {
+          context.fillText(glyph, center, y);
+        }
         y += interval;
       }
     }

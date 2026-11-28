@@ -502,7 +502,9 @@
   font: 1.375rem/1 var(--font-display);
 }
 .ts-inner .ts-output-pagination button:disabled { opacity: 0.38; }
+.ts-output-paper-viewport { display: grid; min-width: 0; }
 .ts-output-paper {
+  position: relative;
   justify-self: center;
   inline-size: min(100%, 26rem, calc(min(59svh, 36rem) * var(--ts-page-ratio)));
   min-width: 0;
@@ -510,10 +512,145 @@
   background: #fffefb;
   box-shadow: 0 0 0 1px #947b4633, 1px 5px 14px #30292222;
 }
+.ts-output-page-canvas { position: absolute; inset: 0; }
 .ts-output-paper canvas {
   display: block;
   inline-size: 100%;
   block-size: 100%;
+}
+.ts-pdf-workspace {
+  --ts-live-paper-height: clamp(138px, 43svh - var(--ts-keyboard-bottom, 0px), 32rem);
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.ts-pdf-workspace .ts-output-paper {
+  inline-size: min(100%, 26rem, calc(var(--ts-live-paper-height) * var(--ts-page-ratio)));
+}
+.ts-inner .ts-pdf-zoom {
+  margin-inline-end: auto;
+  padding-inline: 8px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-body);
+  font-size: 0.8125rem;
+}
+.ts-pdf-zoom + span { margin-inline-start: -3px; }
+.ts-pdf-workspace[data-magnified] .ts-output-paper-viewport {
+  max-block-size: var(--ts-live-paper-height);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.ts-pdf-workspace[data-magnified] .ts-output-paper { inline-size: 100%; }
+.ts-pdf-adjustments {
+  display: grid;
+  align-content: start;
+  min-inline-size: 0;
+  gap: 2px;
+  padding: 5px 8px;
+  border: 1px solid #9b80523d;
+  border-radius: 8px 11px 9px 10px;
+  background: #faf4e8b3;
+}
+.ts-pdf-adjustment-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.ts-inner .ts-pdf-adjustment-tabs button {
+  min-width: 0;
+  padding-inline: 4px;
+  border-color: transparent;
+  border-radius: 5px 8px 7px 6px;
+  background: transparent;
+  color: var(--text-body);
+  font: 0.8125rem/1.45 var(--font-display);
+}
+.ts-inner .ts-pdf-adjustment-tabs button[aria-pressed="true"] {
+  border-color: #9b805259;
+  background: #f4e9d3;
+  color: var(--ink);
+  box-shadow: inset 0 1px 0 #fffcf4;
+}
+.ts-pdf-adjustment-values {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 4px;
+}
+.ts-inner input.ts-pdf-range {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  touch-action: pan-y;
+  cursor: pointer;
+}
+.ts-pdf-range::-webkit-slider-runnable-track { height: 2px; border-radius: 3px; background: #a79778; }
+.ts-pdf-range::-moz-range-track { height: 2px; border-radius: 3px; background: #a79778; }
+.ts-pdf-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -10px;
+  border: 2px solid #fff9ec;
+  border-radius: 50%;
+  background: var(--ts-primary-ink);
+  box-shadow: 0 1px 3px #48372156;
+}
+.ts-pdf-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #fff9ec;
+  border-radius: 50%;
+  background: var(--ts-primary-ink);
+  box-shadow: 0 1px 3px #48372156;
+}
+.ts-pdf-value { display: flex; align-items: center; color: var(--text-body); font-size: 0.8125rem; }
+.ts-inner .ts-pdf-value input {
+  inline-size: 5ch;
+  padding: 0 4px;
+  border-width: 0 0 1px;
+  border-color: #a7916b85;
+  border-radius: 0;
+  background: transparent;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.ts-pdf-binding-guide {
+  position: absolute;
+  inset-block: 7px;
+  width: 44px;
+  transform: translateX(-50%);
+  touch-action: none;
+  user-select: none;
+  cursor: ew-resize;
+}
+.ts-pdf-binding-guide::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  border-left: 1px dashed #9e7939bc;
+}
+.ts-pdf-binding-guide > span {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 2px 6px;
+  border: 1px solid #9d8155;
+  border-radius: 6px;
+  background: #fcf6e7;
+  color: #6d512b;
+  font: 0.875rem/1.15 sans-serif;
+}
+@media (min-width: 740px) and (min-height: 530px) {
+  .ts-pdf-workspace {
+    --ts-live-paper-height: clamp(138px, 58svh - var(--ts-keyboard-bottom, 0px), 36rem);
+    grid-template-columns: minmax(0, 1fr) minmax(12rem, 0.56fr);
+    align-items: start;
+  }
 }
 .ts-output-text > summary { color: var(--text-body); font-size: 0.875rem; }
 .ts-output-status { flex-basis: 100%; color: var(--text-body); font-size: 0.875rem; }

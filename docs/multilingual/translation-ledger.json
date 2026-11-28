@@ -308,6 +308,7 @@
       "sources": [
         "src/tsuzuri/DraftStudio.tsx",
         "src/tsuzuri/OutputStudio.tsx",
+        "src/tsuzuri/PdfPageAdjustments.tsx",
         "src/tsuzuri/BookReader.tsx"
       ],
       "messages": [
@@ -443,6 +444,13 @@
         "tsuzuri.pdfPageNumbers",
         "tsuzuri.pdfPassageBreaks",
         "tsuzuri.pdfJumpPage",
+        "tsuzuri.pdfAdjustments",
+        "tsuzuri.pdfAdjustFont",
+        "tsuzuri.pdfAdjustSpacing",
+        "tsuzuri.pdfAdjustGutter",
+        "tsuzuri.pdfZoom",
+        "tsuzuri.pdfZoomIn",
+        "tsuzuri.pdfZoomWhole",
         "tsuzuri.outputText",
         "tsuzuri.outputLoading",
         "tsuzuri.previewFailed",
@@ -504,7 +512,7 @@
         "tsuzuri.keepBooks"
       ],
       "review": "needs-review",
-      "fingerprint": "e949e0a85fb87a959d96b56118ef87a49e97050e51e6d40739b910a64684544e",
+      "fingerprint": "57b401b0f003a022275f5041965b4903863c68c016aed01b10fc0ac4ca6f07e9",
       "evidence": null
     }
   ]
