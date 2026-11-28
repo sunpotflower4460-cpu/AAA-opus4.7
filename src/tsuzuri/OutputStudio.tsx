@@ -64,9 +64,7 @@ export function OutputStudio({ request, c, epoch, owned, onPurchase, onBusy }: {
     size, surface, attempt,
   }), [edition, kind, direction, binding, isPdf, pieces, excerpt, imageText, coverTitle, typesetting,
     c.toc, c.untitled, size, surface, attempt]);
-  const pendingOptions = useRef(options);
-  const layoutTimer = useRef<number | undefined>(undefined);
-  const layoutRequest = useRef(0);
+  const preparation = useRef<{ options: typeof options; timer?: number; sequence: number }>({ options, sequence: 0 });
   const [prepared, setPrepared] = useState<{ options: typeof options; layout: Layout | null } | null>(null);
   const [position, setPosition] = useState<PreviewPosition>({ section: "cover", offset: 0 });
   const [painted, setPainted] = useState<{ options: typeof options; page: number; failed: boolean } | null>(null);
@@ -113,11 +111,35 @@ export function OutputStudio({ request, c, epoch, owned, onPurchase, onBusy }: {
     if (!isPdf || !viewport || !dialog) return;
 
     let frame = 0;
+    let fullHeight = window.innerHeight;
+    const bar = dialog.querySelector(".ts-bar");
     const revealInput = () => {
       window.cancelAnimationFrame(frame);
       frame = window.requestAnimationFrame(() => {
         const input = document.activeElement;
         const focused = (input instanceof HTMLTextAreaElement || (input instanceof HTMLInputElement && input.type === "text")) && dialog.contains(input);
+        const editingNumber = focused && input instanceof HTMLInputElement && Boolean(input.closest(".ts-pdf-value"));
+        const numberKeyboard = editingNumber && viewport.scale === 1 && fullHeight - viewport.height > 120;
+        dialog.toggleAttribute("data-pdf-number-editing", editingNumber);
+        dialog.toggleAttribute("data-pdf-number-keyboard", numberKeyboard);
+
+        if (numberKeyboard) {
+          // WKWebView can pan and shrink its window together when a keyboard opens.
+          dialog.style.setProperty("--ts-pdf-keyboard-top", `${Math.max(0, viewport.offsetTop)}px`);
+          dialog.style.setProperty("--ts-pdf-keyboard-height", `${viewport.height}px`);
+          const dialogTop = dialog.getBoundingClientRect().top;
+          const top = Math.max(dialogTop + 20, bar?.getBoundingClientRect().bottom ?? dialogTop) + 8;
+          const bottom = dialogTop + viewport.height - 12;
+          const fieldEnd = input.getBoundingClientRect().bottom;
+          const paperTop = paperViewport.current?.getBoundingClientRect().top;
+          if (fieldEnd > bottom) dialog.scrollTop += fieldEnd - bottom;
+          else if (paperTop !== undefined && paperTop < top && fieldEnd - paperTop <= bottom - top) {
+            dialog.scrollTop += paperTop - top;
+          }
+          return;
+        }
+
+        if (!focused && viewport.offsetTop === 0 && viewport.scale === 1) fullHeight = window.innerHeight;
         const visibleBottom = viewport.offsetTop + viewport.height;
         if (!focused || window.innerHeight - viewport.height <= 120) {
           dialog.style.removeProperty("--ts-keyboard-bottom");
@@ -130,37 +152,45 @@ export function OutputStudio({ request, c, epoch, owned, onPurchase, onBusy }: {
     };
 
     viewport.addEventListener("resize", revealInput);
+    viewport.addEventListener("scroll", revealInput);
     dialog.addEventListener("focusin", revealInput);
     dialog.addEventListener("focusout", revealInput);
     return () => {
       window.cancelAnimationFrame(frame);
       viewport.removeEventListener("resize", revealInput);
+      viewport.removeEventListener("scroll", revealInput);
       dialog.removeEventListener("focusin", revealInput);
       dialog.removeEventListener("focusout", revealInput);
+      dialog.removeAttribute("data-pdf-number-editing");
+      dialog.removeAttribute("data-pdf-number-keyboard");
+      dialog.style.removeProperty("--ts-pdf-keyboard-top");
+      dialog.style.removeProperty("--ts-pdf-keyboard-height");
       dialog.style.removeProperty("--ts-keyboard-bottom");
     };
   }, [isPdf]);
 
   useEffect(() => {
-    pendingOptions.current = options;
+    const pending = preparation.current;
+    pending.options = options;
     cachedFile.current = null;
-    if (layoutTimer.current !== undefined) return;
-    layoutTimer.current = window.setTimeout(() => {
-      layoutTimer.current = undefined;
-      const options = pendingOptions.current;
-      const request = ++layoutRequest.current;
+    if (pending.timer !== undefined) return;
+    pending.timer = window.setTimeout(() => {
+      pending.timer = undefined;
+      const options = pending.options;
+      const request = ++pending.sequence;
       void prepareLayout(options).then(
-        (layout) => { if (request === layoutRequest.current) setPrepared({ options, layout }); },
-        () => { if (request === layoutRequest.current) setPrepared({ options, layout: null }); },
+        (layout) => { if (request === pending.sequence) setPrepared({ options, layout }); },
+        () => { if (request === pending.sequence) setPrepared({ options, layout: null }); },
       );
     }, 55);
   }, [options]);
 
   useEffect(() => {
+    const pending = preparation.current;
     return () => {
-      ++layoutRequest.current;
-      window.clearTimeout(layoutTimer.current);
-      layoutTimer.current = undefined;
+      ++pending.sequence;
+      window.clearTimeout(pending.timer);
+      pending.timer = undefined;
       if (displayedCanvas.current) releaseCanvas(displayedCanvas.current);
       displayedCanvas.current = null;
     };

@@ -21,6 +21,7 @@ function PdfAdjustmentValue({ field, value, c, onChange }: {
 }) {
   const unitId = useId();
   const [draft, setDraft] = useState<string | null>(null);
+  const selectOnClick = useRef(false);
   const { label, min, max, unit } = adjustments[field];
 
   function readValue(text: string) {
@@ -34,6 +35,11 @@ function PdfAdjustmentValue({ field, value, c, onChange }: {
     <input type="text" inputMode="decimal" enterKeyHint="done" dir="ltr" aria-label={c[label]} aria-describedby={unitId}
       value={draft ?? String(value)}
       onFocus={(event) => event.currentTarget.select()}
+      onPointerDown={(event) => { selectOnClick.current = document.activeElement !== event.currentTarget; }}
+      onClick={(event) => {
+        if (selectOnClick.current) event.currentTarget.select();
+        selectOnClick.current = false;
+      }}
       onChange={(event) => {
         const text = event.currentTarget.value;
         setDraft(text);

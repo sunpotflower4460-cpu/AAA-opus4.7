@@ -418,6 +418,11 @@
 .ts-paging { justify-content: space-between; }
 .ts-dialog[data-view="output"] .ts-inner { max-width: 34rem; gap: 13px; }
 .ts-dialog[data-view="output"] { inset-block-end: var(--ts-keyboard-bottom, 0px); }
+.ts-dialog[data-view="output"][data-pdf-number-keyboard] {
+  inset-block: var(--ts-pdf-keyboard-top) auto;
+  box-sizing: border-box;
+  block-size: var(--ts-pdf-keyboard-height);
+}
 .ts-output-heading { padding-block: 3px; }
 .ts-output-heading h1 { font-size: 1.55rem; }
 .ts-output-settings {
@@ -644,6 +649,11 @@
   background: #fcf6e7;
   color: #6d512b;
   font: 0.875rem/1.15 sans-serif;
+}
+@media (max-width: 739px) and (pointer: coarse) {
+  .ts-dialog[data-pdf-number-editing] .ts-pdf-workspace {
+    --ts-live-paper-height: min(22vh, 10.5rem);
+  }
 }
 @media (min-width: 740px) and (min-height: 530px) {
   .ts-pdf-workspace {
