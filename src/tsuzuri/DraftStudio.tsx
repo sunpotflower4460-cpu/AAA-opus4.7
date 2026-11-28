@@ -67,7 +67,7 @@ function movePassage(draft: BookDraft, index: number, delta: number) {
   return { ...draft, passages };
 }
 
-const optional: Array<keyof Cover> = ["title", "author", "date", "front", "after", "detail", "address", "closing"];
+const coverDetails: Array<keyof Cover> = ["author", "date", "front", "after", "detail", "address", "closing"];
 
 export function DraftStudio({ draft, notes, locale, update, selectMore, onBind, saving, paidState, children }: {
   draft: BookDraft; notes: Note[] | null; locale: UiLocale; update: (draft: BookDraft) => void;
@@ -76,21 +76,25 @@ export function DraftStudio({ draft, notes, locale, update, selectMore, onBind, 
 }) {
   const c = tsuzuriMessages[locale];
   const a = draft.appearance;
+  const updateCover = (key: keyof Cover, value: string) => update({
+    ...draft, cover: { ...draft.cover, [key]: preserveUneditedText(draft.cover[key], value) },
+  });
   const updatePiece = (updated: DraftPassage) => update({
     ...draft, passages: draft.passages.map((item) => item.id === updated.id ? updated : item),
   });
   return (
     <>
-      <div className="ts-intro"><h1>{c.appearance}</h1><p>{c.fixedOriginal}</p></div>
+      <div className="ts-intro"><h1>{c.draftTitle}</h1><p>{c.fixedOriginal}</p></div>
+      <label className="ts-book-title">{c.title}
+        <textarea rows={1} dir="auto" lang="" value={draft.cover.title} onChange={(event) => updateCover("title", event.target.value)} />
+      </label>
       {draft.passages[0] && <BookPage appearance={a} text={draft.passages[0]} cover={draft.cover} />}
       {children}
       <details>
         <summary>{c.options}</summary>
         <div className="ts-controls">
-          {optional.map((key) => <label key={key}>{c[key]}
-            <textarea rows={1} dir="auto" lang="" value={draft.cover[key]} onChange={(event) => update({
-              ...draft, cover: { ...draft.cover, [key]: preserveUneditedText(draft.cover[key], event.target.value) },
-            })} />
+          {coverDetails.map((key) => <label key={key}>{c[key]}
+            <textarea rows={1} dir="auto" lang="" value={draft.cover[key]} onChange={(event) => updateCover(key, event.target.value)} />
           </label>)}
           <MaterialFields value={a} c={c} update={(appearance) => update({ ...draft, appearance })} />
           <label>{c.direction}<select aria-label={c.direction} value={a.direction} onChange={(event) => {

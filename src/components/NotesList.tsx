@@ -108,16 +108,23 @@ export function NotesList({
       <div className="zanshin-home-tools mx-auto w-full max-w-[430px] pt-gr-2">
         <SearchBar value={query} onChange={onQueryChange} />
         <span className="sr-only" role="status" ref={liveResult} />
-        <div className="zanshin-list-status mt-gr-3 flex flex-wrap items-center justify-between gap-gr-3 px-gr-1">
-          <p className="font-mincho text-[12px] tracking-[0.12em] text-ink-muted/72 jp-text-discipline">
-            {isSearching ? copy.searchResultCountLabel({ noteCount }) : copy.notesCountLabel({ noteCount })}
-          </p>
-          <div className="flex min-w-0 flex-wrap items-center gap-gr-2">
-            {onOpenBooks && <button type="button" className="ts-note-link" onClick={(event) => onOpenBooks(event.currentTarget)}>{tsuzuriMessages[locale].shelf}</button>}
-            <BrushPicker variant="list" className="-my-gr-2" />
-            <p className="text-[10px] tracking-[0.14em] text-ink-muted/80">
-              {copy.localOnly}
+        <div className="zanshin-list-status mt-gr-3 grid gap-y-gr-2 px-gr-1">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-gr-2">
+            <p className="font-mincho tracking-[0.12em] jp-text-discipline">
+              {isSearching ? copy.searchResultCountLabel({ noteCount }) : copy.notesCountLabel({ noteCount })}
             </p>
+            <p className="tracking-[0.1em]">{copy.localOnly}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-gr-2">
+            {onOpenBooks && (
+              <button type="button" className="ts-book-entry" aria-haspopup="dialog" onClick={(event) => onOpenBooks(event.currentTarget)}>
+                <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinejoin="round">
+                  <path d="M10 5.5c-2.2-1.4-4.9-1.7-7.2-.9v10.7c2.3-.8 5-.5 7.2.9 2.2-1.4 4.9-1.7 7.2-.9V4.6c-2.3-.8-5-.5-7.2.9Zm0 0v10.7" />
+                </svg>
+                <span>{tsuzuriMessages[locale].shelf}</span>
+              </button>
+            )}
+            <BrushPicker variant="list" />
           </div>
         </div>
       </div>

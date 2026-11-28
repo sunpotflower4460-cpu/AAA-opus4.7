@@ -1123,6 +1123,7 @@ function NotesApp() {
   }
 
   function openBooks(button: HTMLButtonElement, noteId?: string) {
+    flushPendingNotes();
     const saved = noteId ? checkBookSource()?.find((item) => item.id === noteId) : undefined;
     bookTrigger.current = button;
     setBookStudio({ initialNote: saved });

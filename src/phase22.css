@@ -171,12 +171,6 @@ textarea:focus-visible {
 }
 
 @media (max-width: 374px) {
-  .zanshin-list-status {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 4px;
-  }
-
   .zanshin-search-bar {
     min-height: 46px;
     padding-left: 16px;

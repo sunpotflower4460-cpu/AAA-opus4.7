@@ -443,18 +443,6 @@ body::after {
   }
 }
 
-/* 320px 幅: 件数・筆あと・端末内保存が2段に折れるとき、左端を揃える。 */
-@media (max-width: 359px) {
-  .zanshin-list-status {
-    flex-wrap: wrap;
-    row-gap: 0;
-  }
-
-  .zanshin-list-status .zanshin-brush-trigger--list {
-    margin-left: -13px;
-  }
-}
-
 /* ───────── 旧 phase36.css ───────── */
 /* ─────────── 2. 「元に戻す」バー ─────────── */
 .zanshin-undo-toast {

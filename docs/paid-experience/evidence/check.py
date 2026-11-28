@@ -21,12 +21,13 @@ AFTER = "Afterword · あとがき  \n"
 PRIMARY = "zanshin.notes.v1"
 COPY = {
     "ja": {
-        "shelf": "綴じた本", "new": "メモを書く", "body": "本文", "notes": "一覧へ",
-        "make": "一冊つくる", "untitled": "無題", "next": "仕立てを見る", "bind": "綴じる",
+        "shelf": "メモを本にする", "new": "メモを書く", "first": "最初のメモを書く", "body": "本文", "notes": "一覧へ",
+        "make": "メモを選ぶ", "untitled": "無題", "next": "本の仕上がりを見る", "bind": "本を保存",
+        "select": "本にするメモを選ぶ", "book_title": "本の題名", "own_books": "作った本",
         "back": "戻る", "saved": "一冊を保存しました", "free": "全文の基本PDF", "generate": "ファイルを作成",
         "open": "読む · 無題", "backup": "バックアップと復元", "out": "保存済みデータをJSONに書き出す",
         "file": "バックアップを選ぶ", "import": "確認した内容を追加", "done": "メモと冊子の復元を完了しました。",
-        "sample": "見本の本", "sample_a": "拾った景色", "overview": "全体を見る",
+        "sample": "見本を読む", "sample_a": "拾った景色", "overview": "全体を見る",
         "everyday": "ふだんの紙と筆あと", "compare": "紙肌を同じ色で比較",
         "styles": "仕立て", "style": "詩の連なり", "basic": "日々の基本",
         "dark": "暗色で読む", "texture": "紙肌を弱める", "lettering": "筆あと",
@@ -34,12 +35,13 @@ COPY = {
         "txt": "原文をTXTで取り出す", "erase_done": "端末内の文章データを削除しました。",
     },
     "en": {
-        "shelf": "Bound books", "new": "New note", "body": "Note text", "notes": "Back to notes",
-        "make": "Make a book", "untitled": "Untitled", "next": "Choose a style", "bind": "Bind this book",
+        "shelf": "Make a book from notes", "new": "New note", "first": "Write your first note", "body": "Note text", "notes": "Back to notes",
+        "make": "Choose notes", "untitled": "Untitled", "next": "Preview book", "bind": "Save book",
+        "select": "Choose notes for your book", "book_title": "Book title", "own_books": "Your books",
         "back": "Back", "saved": "Book saved", "free": "Basic PDF with full text", "generate": "Create file",
         "open": "Read · Untitled", "backup": "Backup and restore", "out": "Export saved data as JSON",
         "file": "Choose a backup", "import": "Add the reviewed content", "done": "Notes and books were restored.",
-        "sample": "Sample books", "sample_a": "Scenes on the way", "overview": "See all panels",
+        "sample": "Read sample books", "sample_a": "Scenes on the way", "overview": "See all panels",
         "everyday": "Everyday paper and lettering", "compare": "Compare texture in one color",
         "styles": "Style", "style": "A string of poems", "basic": "Everyday basics",
         "dark": "Read on a dark background", "texture": "Reduce paper texture", "lettering": "Lettering",
@@ -67,15 +69,19 @@ def run_ui(browser, url, out, locale):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url)
-    click(page, copy, "new")
+    click(page, copy, "shelf")
+    expect(page.get_by_role("button", name=copy["sample_a"], exact=True)).to_be_visible()
+    click(page, copy, "first")
     page.get_by_role("textbox", name=copy["body"], exact=True).fill(BODY)
-    page.wait_for_function("(key) => JSON.parse(localStorage.getItem(key) || '[]').some(n => n.body.includes('In stillness'))", arg=PRIMARY)
     click(page, copy, "notes")
-    baseline = page.evaluate("(key) => localStorage.getItem(key)", PRIMARY)
     click(page, copy, "shelf")
     click(page, copy, "make")
+    baseline = page.evaluate("(key) => localStorage.getItem(key)", PRIMARY)
+    expect(page.get_by_role("heading", name=copy["select"], exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name=copy["next"], exact=False)).to_be_disabled()
     page.get_by_role("checkbox", name=copy["untitled"], exact=False).check()
     click(page, copy, "next", exact=False)
+    expect(page.get_by_role("textbox", name=copy["book_title"], exact=True)).to_be_visible()
 
     page.locator(".ts-style-details > summary").first.click()
     click(page, copy, "style")
@@ -102,6 +108,7 @@ def run_ui(browser, url, out, locale):
 
     click(page, copy, "back")
     click(page, copy, "back")
+    expect(page.get_by_role("heading", name=copy["own_books"], exact=True)).to_be_visible()
     expect(page.get_by_role("heading", name=copy["sample"], exact=True)).to_be_visible()
     click(page, copy, "sample_a")
     click(page, copy, "overview")

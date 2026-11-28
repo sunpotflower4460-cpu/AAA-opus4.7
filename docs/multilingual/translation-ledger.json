@@ -269,7 +269,7 @@
         "tsuzuri.keepLocalEdition"
       ],
       "review": "needs-review",
-      "fingerprint": "951da42447706870157394e54fa0d1d4263a38ba782eea61fca7648ccce34441",
+      "fingerprint": "5c9b0399b934be4c53c014da420700939ccd4ec3d07e55a22752a3d9500f7650",
       "evidence": null
     },
     {
@@ -302,7 +302,7 @@
         "tsuzuri.aboutTsuzuri"
       ],
       "review": "needs-review",
-      "fingerprint": "5152766efc0e0158d9ba254a830aff7b298db05993736f67b0ca278db175fda4",
+      "fingerprint": "9a7ead24b70d8f008762747c1596995aa17bf9ddaf7390a63fca0e30cbe30f43",
       "evidence": null
     },
     {
@@ -321,13 +321,16 @@
         "tsuzuri.close",
         "tsuzuri.loading",
         "tsuzuri.shelfIntro",
+        "tsuzuri.firstNote",
         "tsuzuri.newBook",
+        "tsuzuri.libraryBooks",
         "tsuzuri.resumeDraft",
         "tsuzuri.discardDraft",
         "tsuzuri.draftSaved",
         "tsuzuri.selectTitle",
         "tsuzuri.selectHint",
         "tsuzuri.next",
+        "tsuzuri.draftTitle",
         "tsuzuri.selectMore",
         "tsuzuri.search",
         "tsuzuri.pinnedOnly",
@@ -490,7 +493,7 @@
         "tsuzuri.keepBooks"
       ],
       "review": "needs-review",
-      "fingerprint": "08e518b328e08ea43b9b88adb5ebdf10d492ef83e7947423ce674bda53b522ef",
+      "fingerprint": "606fbb8ed1af61ceca9dbe8d73e59146e9c1b0d9954a47f30f45826e2c602772",
       "evidence": null
     }
   ]

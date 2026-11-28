@@ -477,20 +477,23 @@ export default function BookStudio(props: Props) {
               <p>{c.shelfIntro}</p>
               {!notesReady && <p>{c.notesWait}</p>}
               <button className="ts-primary ts-shelf-create" type="button" disabled={!canStartBook} onClick={startFromNotes}>
-                {notes.length ? c.newBook : copy.newNote}
+                {notes.length ? c.newBook : c.firstNote}
               </button>
             </div>
-            {library.books.length > 0 && <div className="ts-list ts-shelf">
-              {library.books.map((item) => {
-                const version = library.editions.find((value) => value.id === item.editionId)!;
-                const passage = editionText(library, version)[0];
-                const title = version.cover.title || passage.title;
-                return <div key={item.id} className="ts-shelf-card">
-                  <BookPage text={passage} appearance={{ ...version.appearance, direction: "horizontal" }} cover={version.cover} />
-                  <button type="button" onClick={() => openBook(item.id)}>{c.reading} · <span dir="auto" lang={title ? "" : locale}>{title || c.untitled}</span></button>
-                </div>;
-              })}
-            </div>}
+            {library.books.length > 0 && <section className="ts-shelf-section" aria-labelledby="ts-own-books-title">
+              <h2 id="ts-own-books-title">{c.libraryBooks}</h2>
+              <div className="ts-list ts-shelf">
+                {library.books.map((item) => {
+                  const version = library.editions.find((value) => value.id === item.editionId)!;
+                  const passage = editionText(library, version)[0];
+                  const title = version.cover.title || passage.title;
+                  return <div key={item.id} className="ts-shelf-card">
+                    <BookPage text={passage} appearance={{ ...version.appearance, direction: "horizontal" }} cover={version.cover} />
+                    <button type="button" onClick={() => openBook(item.id)}>{c.reading} · <span dir="auto" lang={title ? "" : locale}>{title || c.untitled}</span></button>
+                  </div>;
+                })}
+              </div>
+            </section>}
             {library.drafts.map((value) => (
               <div className="ts-row" key={value.id}>
                 <button type="button" onClick={() => { changeDraft(value); setView("draft"); }}>{c.resumeDraft} · {value.cover.title || value.passages[0]?.title || c.untitled}</button>
@@ -499,16 +502,16 @@ export default function BookStudio(props: Props) {
                 })).catch((error) => setStatus(errorMessage(error, "saveFailed")))}>{c.discardDraft}</button>
               </div>
             ))}
-            {samples.length > 0 && <section className="ts-sample-shelf" aria-labelledby="ts-samples-title">
+            {samples.length > 0 && <section className="ts-shelf-section" aria-labelledby="ts-samples-title">
               <h2 id="ts-samples-title">{c.samples}</h2>
               <div className="ts-sample-grid">
                 {samples.map((id) => {
                   const book = SAMPLE_BOOKS[id];
                   const title = c[book.title];
-                  return <button className="ts-sample-card" type="button" key={id} aria-label={title}
+                  return <button className="ts-sample-card" type="button" key={id} aria-label={title} aria-describedby={`ts-sample-${id}-excerpt`}
                     onClick={() => { setStatus(null); setSample(id); setView("sample"); }}>
                     <span className="ts-sample-title">{title}</span>
-                    <span className="ts-sample-excerpt">{book.passages[locale][0]}</span>
+                    <span id={`ts-sample-${id}-excerpt`} className="ts-sample-excerpt">{book.passages[locale][0]}</span>
                   </button>;
                 })}
               </div>
@@ -520,7 +523,7 @@ export default function BookStudio(props: Props) {
             </div>
           </>}
           {view === "sample" && <SampleStudio id={sample} locale={locale} c={c}
-            startLabel={notes.length ? c.tryOwn : copy.newNote} canStart={canStartBook} onTry={startFromNotes}
+            startLabel={notes.length ? c.tryOwn : c.firstNote} canStart={canStartBook} onTry={startFromNotes}
             onHide={() => void commit((current) => ({ ...current, hiddenSamples: [...new Set([...current.hiddenSamples, sample])] }))
               .then(() => setView("shelf")).catch((error) => setStatus(errorMessage(error, "saveFailed")))} />}
           {view === "everyday" && <EverydayStudio c={c} note={notesReady ? notes[0] : undefined}

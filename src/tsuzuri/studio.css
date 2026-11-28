@@ -6,6 +6,30 @@
 }
 .ts-note-link:hover { text-decoration: underline; }
 
+.ts-book-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px solid rgba(92, 70, 42, 0.23);
+  border-radius: 6px 9px 7px 8px;
+  background: rgba(251, 246, 234, 0.54);
+  color: var(--text-body);
+  font: 0.875rem/1.45 var(--font-mincho, serif);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.ts-book-entry svg {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  color: #7d633c;
+}
+.ts-book-entry:hover { border-color: #8a6e47; }
+.ts-book-entry:focus-visible { outline: 2px solid #6e542d; outline-offset: 3px; }
+
 .ts-dialog {
   position: fixed;
   z-index: 90;
@@ -112,8 +136,9 @@
 }
 .ts-shelf-create { justify-self: start; }
 .ts-shelf-intro .ts-shelf-create { margin-block-start: 5px; }
-.ts-sample-shelf { display: grid; gap: 10px; }
-.ts-inner .ts-sample-shelf h2 {
+.ts-book-title { display: grid; gap: 5px; font-family: var(--font-display); }
+.ts-shelf-section { display: grid; gap: 10px; }
+.ts-inner .ts-shelf-section h2 {
   color: var(--text-body);
   font: 1rem/1.4 var(--font-display);
 }
