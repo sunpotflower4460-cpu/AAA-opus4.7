@@ -15,7 +15,7 @@ export type Layout = {
   width: number; height: number; pages: Page[]; appearance: Appearance; surface: Surface;
 };
 
-const SIZES: Record<PageSize, readonly [number, number]> = {
+export const PAGE_DIMENSIONS: Record<PageSize, readonly [number, number]> = {
   A5: [419.53, 595.28], A6: [297.64, 419.53], square: [420, 420], portrait: [360, 640],
 };
 const MARGIN = 31;
@@ -93,7 +93,7 @@ export function layoutPages(
   options: { text: OutputText[]; cover?: Cover; appearance: Appearance; size: PageSize; surface: Surface; contents?: boolean },
 ): Layout {
   const { text, cover, appearance, size, surface, contents } = options;
-  const [width, height] = SIZES[size];
+  const [width, height] = PAGE_DIMENSIONS[size];
   const vertical = appearance.direction === "vertical";
   const inline = vertical ? height : width;
   const block = vertical ? width : height;
@@ -108,7 +108,7 @@ export function layoutPages(
     cursor = MARGIN;
   }
 
-  function write(value: string, size = BODY_SIZE, gap = 0) {
+  function write(value: string, size = BODY_SIZE, gap = 0, inset = MARGIN) {
     const advance = size * 1.71;
     context.font = font(size, appearance.brush);
     cursor += gap;
@@ -117,7 +117,7 @@ export function layoutPages(
       const runs = vertical ? sidewaysRuns(originalLine) : [];
       let start = 0;
       let runIndex = 0;
-      const available = inline - MARGIN * 2;
+      const available = inline - inset * 2;
       const glyphAdvance = size * 1.13;
       const fits = (line: string) => vertical
         ? graphemeCount(line, available / glyphAdvance) * glyphAdvance <= available
@@ -134,8 +134,8 @@ export function layoutPages(
         }
         page.lines.push({
           text: line, size, vertical, rtl: isRtl,
-          x: vertical ? width - cursor - size : isRtl ? width - MARGIN : MARGIN,
-          y: vertical ? MARGIN : cursor + size,
+          x: vertical ? width - cursor - size : isRtl ? width - inset : inset,
+          y: vertical ? inset : cursor + size,
           advance: vertical ? graphemeCount(line) * glyphAdvance
             : context.measureText(line.replace(/\t/g, "    ")).width,
           sideways,
@@ -147,12 +147,14 @@ export function layoutPages(
   }
 
   if (page.cover && cover) {
-    cursor = block * 0.22;
-    if (cover.title) write(cover.title, 24);
-    if (cover.author) write(cover.author, 14, 13);
-    if (cover.date) write(cover.date, 13, 8);
-    if (cover.detail) write(cover.detail, 14, 21);
-    if (cover.address) write(cover.address, 14, 13);
+    const plain = appearance.cover === "plain";
+    const inset = plain ? Math.max(MARGIN, inline * 0.16) : MARGIN;
+    cursor = block * (plain ? 0.32 : 0.22);
+    if (cover.title) write(cover.title, 24, 0, inset);
+    if (cover.author) write(cover.author, 14, 13, inset);
+    if (cover.date) write(cover.date, 13, 8, inset);
+    if (cover.detail) write(cover.detail, 14, 21, inset);
+    if (cover.address) write(cover.address, 14, 13, inset);
     nextPage();
   }
   if (contents) {

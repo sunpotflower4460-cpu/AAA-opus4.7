@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { dataWriteAllowed } from "../lib/dataEpoch";
 import { freeAppearance } from "./catalog";
 import { hasVerifiedPurchase } from "./entitlements";
 import { offerFile } from "./exportFile";
 import type { BookEdition } from "./model";
 import { bookPdf, imagesZip, pagePng, paintPage, prepareLayout, releaseCanvas } from "./output";
-import type { Layout, OutputText, PageSize, Surface } from "./pageLayout";
+import { PAGE_DIMENSIONS, type Layout, type OutputText, type PageSize, type Surface } from "./pageLayout";
 import { selectedOriginal } from "./originalText";
 import type { TsuzuriCopy, TsuzuriMessage } from "./messages";
 
@@ -54,6 +54,8 @@ export function OutputStudio({ request, c, epoch, owned, onPurchase, onBusy }: {
   const previewError = current && !layout ? "fontLoad" : pagePaint?.failed ? "previewFailed" : null;
   const message = previewError ?? (status?.options === options ? status.message : null);
   const pageReady = Boolean(pagePaint && !pagePaint.failed);
+  const [paperWidth, paperHeight] = PAGE_DIMENSIONS[size];
+  const rightBinding = options.appearance.binding === "right";
 
   useEffect(() => {
     let stale = false;
@@ -128,7 +130,7 @@ export function OutputStudio({ request, c, epoch, owned, onPurchase, onBusy }: {
 
   return (
     <>
-      <div className="ts-view-heading">
+      <div className="ts-view-heading ts-output-heading">
         <h1>{isPdf ? (example ? c.samplePdf : c.pdfPreview) : c.outputPreview}</h1>
         {kind !== "basic" && !owned
           ? onPurchase && <button type="button" onClick={onPurchase}>{c.purchaseInfo}</button>
@@ -137,33 +139,14 @@ export function OutputStudio({ request, c, epoch, owned, onPurchase, onBusy }: {
         <span role="status" className="ts-output-status">
           {busy
             ? <>{c.generating}{progress > 0 && layout && layout.pages.length > 1 && <span aria-hidden="true"> {progress} / {layout.pages.length}</span>}</>
-            : message ? c[message] : !pageReady ? c.outputLoading : ""}
+            : message ? c[message] : !layout ? c.outputLoading : ""}
         </span>
       </div>
       {kind !== "basic" && !owned && <p>{c.paidPreview}</p>}
-      {layout && <div className="ts-output">
-        <div className="ts-output-pagebar">
-          {isPdf && <span>{size}</span>}
-          <div className="ts-row ts-output-pagination">
-            <button type="button" aria-label={c.previousSheet} disabled={busy || page === 0}
-              onClick={() => setPosition({ options, page: page - 1 })}>
-              <span aria-hidden="true">‹</span>
-            </button>
-            <span aria-live="polite"><span className="sr-only">{c.page} </span>{page + 1} / {layout.pages.length}</span>
-            <button type="button" aria-label={c.nextSheet} disabled={busy || page === layout.pages.length - 1}
-              onClick={() => setPosition({ options, page: page + 1 })}>
-              <span aria-hidden="true">›</span>
-            </button>
-          </div>
-        </div>
-        <div className="ts-output-paper" aria-hidden="true" ref={preview} />
-        <details><summary>{c.outputText}</summary><pre dir="auto" lang="">{layout.pages[page].lines.map((line) => line.text).join("\n")}</pre></details>
-        {!isPdf && <p>{Math.round(layout.width / Math.max(layout.width, layout.height) * 2048)} × {Math.round(layout.height / Math.max(layout.width, layout.height) * 2048)} px</p>}
-      </div>}
       {previewError && <button type="button" onClick={() => setAttempt((value) => value + 1)}>{c.retry}</button>}
       <details className="ts-output-settings">
-        <summary>{c.outputSettings}</summary>
-        <fieldset className="ts-controls" disabled={busy}>
+        <summary><span>{c.outputSettings}</span>{isPdf && <span className="ts-output-size">{size}</span>}</summary>
+        <fieldset className="ts-controls ts-output-fields" disabled={busy}>
           <label>{c.direction}<select aria-label={c.direction} value={direction} onChange={(event) => setDirection(event.target.value as typeof direction)}>
             <option value="horizontal">{c.horizontal}</option><option value="vertical">{c.vertical}</option>
           </select></label>
@@ -176,7 +159,7 @@ export function OutputStudio({ request, c, epoch, owned, onPurchase, onBusy }: {
             <option value="paper">{c.paperSurface}</option><option value="light">{c.lightSurface}</option>
             <option value="white">{c.whiteSurface}</option>
           </select></label>}
-          {kind !== "image" && <label><input type="checkbox" checked={toc} onChange={(event) => setToc(event.target.checked)} /> {c.toc}</label>}
+          {kind !== "image" && <label className="ts-output-toc"><input type="checkbox" checked={toc} onChange={(event) => setToc(event.target.checked)} /> {c.toc}</label>}
           {kind === "image" && <details>
             <summary>{c.excerpt}</summary>
             <label>{c.excerptHint}<textarea rows={4} dir="auto" lang="" readOnly value={imageText.body} ref={selection} /></label>
@@ -190,6 +173,28 @@ export function OutputStudio({ request, c, epoch, owned, onPurchase, onBusy }: {
           {edition.appearance.format === "BK02" && kind === "styled" && <p className="ts-quiet-copy">{c.orderedPdf}</p>}
         </fieldset>
       </details>
+      <div className="ts-output">
+        <div className="ts-output-pagebar">
+          {layout?.pages[page].cover && <span>{c.cover}</span>}
+          {layout && <div className="ts-row ts-output-pagination" dir={rightBinding ? "rtl" : "ltr"}>
+            <button type="button" aria-label={c.previousSheet} disabled={busy || page === 0}
+              onClick={() => setPosition({ options, page: page - 1 })}>
+              <span aria-hidden="true" dir="ltr">{rightBinding ? "›" : "‹"}</span>
+            </button>
+            <span aria-live="polite" dir="ltr"><span className="sr-only">{c.page} </span>{page + 1} / {layout.pages.length}</span>
+            <button type="button" aria-label={c.nextSheet} disabled={busy || page === layout.pages.length - 1}
+              onClick={() => setPosition({ options, page: page + 1 })}>
+              <span aria-hidden="true" dir="ltr">{rightBinding ? "‹" : "›"}</span>
+            </button>
+          </div>}
+        </div>
+        <div className="ts-output-paper" style={{ "--ts-page-ratio": paperWidth / paperHeight } as CSSProperties}
+          aria-hidden="true" ref={preview} />
+      </div>
+      {layout && <>
+        <details className="ts-output-text"><summary>{c.outputText}</summary><pre dir="auto" lang="">{layout.pages[page].lines.map((line) => line.text).join("\n")}</pre></details>
+        {!isPdf && <p>{Math.round(paperWidth / Math.max(paperWidth, paperHeight) * 2048)} × {Math.round(paperHeight / Math.max(paperWidth, paperHeight) * 2048)} px</p>}
+      </>}
       {owned && kind === "image" && layout && layout.pages.length > 1 && <button type="button" disabled={busy || !pageReady}
         onClick={() => void generate(true)}>{c.saveAllImages}</button>}
     </>

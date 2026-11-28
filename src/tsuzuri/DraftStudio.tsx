@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { matchesNote, sortNotes } from "../lib/notesLogic";
 import { OriginalText } from "../components/OriginalText";
+import { useI18n } from "../i18n/useI18n";
 import type { UiLocale } from "../i18n/locales";
 import type { Note } from "../types/note";
 import { BookPage } from "./BookPage";
@@ -13,20 +14,23 @@ export function ChoosePassages({ notes, draft, locale, update, next, onCheck, on
   notes: Note[]; draft: BookDraft; locale: UiLocale; update: (draft: BookDraft) => void; next: () => void; onCheck: () => Note[] | null; onBlocked: () => void;
 }) {
   const c = tsuzuriMessages[locale];
+  const { copy } = useI18n();
   const [query, setQuery] = useState("");
   const [pinned, setPinned] = useState(false);
   const [from, setFrom] = useState("");
   const [through, setThrough] = useState("");
+  const picker = useId();
   const visible = useMemo(() => sortNotes(notes.filter((note) => (
     matchesNote(note, query) && (!pinned || note.isFavorite) &&
     (!from || Date.parse(note.createdAt) >= new Date(`${from}T00:00:00`).getTime()) &&
     (!through || Date.parse(note.createdAt) <= new Date(`${through}T23:59:59.999`).getTime())
   ))), [notes, query, pinned, from, through]);
-  const selected = new Set(draft.passages.map((piece) => piece.localNoteId));
+  const selected = new Map(draft.passages.map((piece, index) => [piece.localNoteId, index + 1]));
+  const number = new Intl.NumberFormat(locale);
   return (
     <>
-      <div className="ts-intro"><h1>{c.selectTitle}</h1><p>{c.selectHint}</p></div>
-      <details>
+      <div className="ts-intro ts-choose-intro"><h1>{c.selectTitle}</h1><p>{c.selectHint}</p></div>
+      <details className="ts-choose-filter">
         <summary>{c.filter}</summary>
         <div className="ts-controls">
           <label>{c.search}<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
@@ -35,27 +39,43 @@ export function ChoosePassages({ notes, draft, locale, update, next, onCheck, on
           <label>{c.throughDate}<input type="date" value={through} onChange={(event) => setThrough(event.target.value)} /></label>
         </div>
       </details>
-      <section className="ts-list" aria-label={c.selectTitle}>
-        {visible.map((note) => (
-          <label key={note.id} className="ts-note-pick">
-            <input type="checkbox" checked={selected.has(note.id)} onChange={(event) => {
-              const confirmed = onCheck()?.find((item) => item.id === note.id);
-              if (event.target.checked && !confirmed) { onBlocked(); return; }
-              update({
-                ...draft,
-                passages: event.target.checked && confirmed
-                  ? [...draft.passages, passageFromNote(confirmed)]
-                  : draft.passages.filter((piece) => piece.localNoteId !== note.id),
-              });
-            }} />
-            <span><strong dir="auto" lang={note.title ? "" : locale}>{note.title || c.untitled}</strong>
-              <span className="ts-note-clip" dir="auto" lang="">{note.body}</span></span>
-          </label>
-        ))}
+      <section className="ts-list ts-note-picks" aria-label={c.selectTitle}>
+        {visible.length === 0 && <p role="status" className="ts-quiet-copy">{copy.noSearchResult}</p>}
+        {visible.map((note, index) => {
+          const order = selected.get(note.id);
+          const title = note.title.trim() ? note.title : "";
+          const body = note.body.trim() ? note.body : "";
+          const labelId = `${picker}-note-${index}`;
+          const orderId = `${labelId}-order`;
+          return (
+            <label key={note.id} className="ts-note-pick" data-selected={order !== undefined ? "" : undefined}>
+              <input className="ts-pick-checkbox" type="checkbox" aria-labelledby={labelId}
+                aria-describedby={order !== undefined ? orderId : undefined} checked={order !== undefined} onChange={(event) => {
+                const confirmed = onCheck()?.find((item) => item.id === note.id);
+                if (event.target.checked && !confirmed) { onBlocked(); return; }
+                update({
+                  ...draft,
+                  passages: event.target.checked && confirmed
+                    ? [...draft.passages, passageFromNote(confirmed)]
+                    : draft.passages.filter((piece) => piece.localNoteId !== note.id),
+                });
+              }} />
+              <span className="ts-pick-mark" aria-hidden="true">{order === undefined ? "" : number.format(order)}</span>
+              <span className="ts-pick-text" id={labelId}>
+                {(title || !body) && <strong className="ts-note-clip" dir="auto" lang={title ? "" : locale}>{title || c.untitled}</strong>}
+                {!title && body && <span className="sr-only">{c.untitled}</span>}
+                {body && <span className="ts-note-clip" dir="auto" lang="">{body}</span>}
+              </span>
+              {order !== undefined && <span id={orderId} hidden>{c.bookOrder} {number.format(order)}</span>}
+            </label>
+          );
+        })}
       </section>
-      <button type="button" className="ts-primary ts-choose-next" disabled={draft.passages.length === 0} onClick={next}>
-        {c.next} · {new Intl.NumberFormat(locale).format(draft.passages.length)}
-      </button>
+      <div className="ts-choose-footer">
+        <button type="button" className="ts-primary ts-choose-next" disabled={draft.passages.length === 0} onClick={next}>
+          {c.next}{draft.passages.length > 0 && ` · ${number.format(draft.passages.length)}`}
+        </button>
+      </div>
     </>
   );
 }
@@ -88,19 +108,21 @@ export function DraftStudio({ draft, notes, locale, update, selectMore, onBind, 
   return (
     <>
       <div className="ts-view-heading"><h1>{c.draftTitle}</h1></div>
-      <label className="ts-book-title">{c.title}
-        <textarea rows={1} dir="auto" lang="" value={draft.cover.title} onChange={(event) => updateCover("title", event.target.value)} />
-      </label>
-      <div className="ts-row">
-        <button className="ts-primary" type="button" disabled={cannotSave}
-          onClick={() => onBind(false)}>{draft.bookId ? c.saveEdition : c.bind}</button>
-        <button className="ts-text-action" type="button" disabled={cannotSave}
-          onClick={() => onBind(true)}>{c.saveAndExport}</button>
+      <div className="ts-draft-cover">
+        <label className="ts-book-title">{c.title}
+          <textarea rows={1} dir="auto" lang="" value={draft.cover.title} onChange={(event) => updateCover("title", event.target.value)} />
+        </label>
+        <div className="ts-row ts-draft-actions">
+          <button className="ts-primary" type="button" disabled={cannotSave}
+            onClick={() => onBind(true)}>{c.saveAndExport}</button>
+          <button className="ts-text-action" type="button" disabled={cannotSave}
+            onClick={() => onBind(false)}>{draft.bookId ? c.saveEdition : c.bind}</button>
+        </div>
       </div>
       {paidState && <div className="ts-controls"><p role="status">{paidState}</p>
         <button type="button" onClick={resetStyle}>{c.useFree}</button>
       </div>}
-      {draft.passages[0] && <BookPage appearance={a} text={draft.passages[0]} cover={draft.cover} />}
+      {draft.passages[0] && <div className="ts-draft-preview"><BookPage appearance={a} text={draft.passages[0]} cover={draft.cover} /></div>}
       {children}
       <details>
         <summary>{c.options}</summary>

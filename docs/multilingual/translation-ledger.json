@@ -335,6 +335,7 @@
         "tsuzuri.throughDate",
         "tsuzuri.untitled",
         "tsuzuri.arranged",
+        "tsuzuri.bookOrder",
         "tsuzuri.moveEarlier",
         "tsuzuri.moveLater",
         "tsuzuri.removePassage",
@@ -495,7 +496,7 @@
         "tsuzuri.keepBooks"
       ],
       "review": "needs-review",
-      "fingerprint": "082e61f6499942a5577fcc2db2eb23e892590bd7d035b2b57aa775e56acdc667",
+      "fingerprint": "2a0ba0f5bc134447d4ce57861bbb0ee903ce58d202a04af93522d496374c2190",
       "evidence": null
     }
   ]

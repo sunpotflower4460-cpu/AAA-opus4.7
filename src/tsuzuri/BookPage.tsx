@@ -15,12 +15,13 @@ function paperStyle(appearance: Appearance) {
 export function BookCoverButton({ appearance, title, label, lang, onOpen }: {
   appearance: Appearance; title: string; label: string; lang: string; onOpen: () => void;
 }) {
+  const vertical = appearance.direction === "vertical" && (lang === "ja" || /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(title));
   return (
     <button className="ts-cover-card" type="button" aria-label={label} style={paperStyle(appearance)}
       data-cover={appearance.cover} data-binding={appearance.binding} onClick={onOpen}>
       <span className="ts-cover-board">
         <span className="ts-cover-card-title" dir="auto" lang={lang}
-          data-vertical={lang === "ja" && appearance.direction === "vertical" ? "" : undefined}>{title}</span>
+          data-vertical={vertical ? "" : undefined}>{title}</span>
       </span>
     </button>
   );

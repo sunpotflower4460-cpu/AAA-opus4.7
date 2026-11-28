@@ -146,7 +146,7 @@ function paintCover(context: CanvasRenderingContext2D, layout: Layout) {
 async function encodePage(node: HTMLCanvasElement, type: "image/png" | "image/jpeg", quality?: number) {
   try {
     return await new Promise<Blob>((resolve, reject) => node.toBlob((blob) => {
-      if (blob?.size) resolve(blob);
+      if (blob?.size && (blob.type === type || (type === "image/jpeg" && blob.type === "image/png"))) resolve(blob);
       else reject(new Error("exportFailed"));
     }, type, quality));
   } finally {
@@ -168,18 +168,23 @@ export async function bookPdf(layout: Layout, onPage?: (index: number) => void):
   pdf.registerFontkit(fontkit.default);
   const font = await pdf.embedFont(fontBytes, { subset: true });
   const characters = new Set(font.getCharacterSet());
+
+  async function embedPage(index: number, longEdge: number) {
+    const raster = await encodePage(paintPage(layout, index, longEdge), "image/jpeg", 0.92);
+    const bytes = await raster.arrayBuffer();
+    return raster.type === "image/png" ? pdf.embedPng(bytes) : pdf.embedJpg(bytes);
+  }
+
   for (const [index, pageLayout] of layout.pages.entries()) {
     onPage?.(index);
     const page = pdf.addPage([layout.width, layout.height]);
-    let raster: Blob;
+    let image;
     try {
-      raster = await encodePage(paintPage(layout, index, 1540), "image/jpeg", 0.92);
+      image = await embedPage(index, 1540);
     } catch {
       // A smaller raster frees working memory while preserving the PDF page and text layer.
-      raster = await encodePage(paintPage(layout, index, 1100), "image/jpeg", 0.92);
+      image = await embedPage(index, 1100);
     }
-    const bytes = await raster.arrayBuffer();
-    const image = raster.type === "image/png" ? await pdf.embedPng(bytes) : await pdf.embedJpg(bytes);
     page.drawImage(image, { x: 0, y: 0, width: layout.width, height: layout.height });
     const fontKey = page.node.newFontDictionary(font.name, font.ref);
     for (const line of pageLayout.lines) {
