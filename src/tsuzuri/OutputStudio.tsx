@@ -2,22 +2,36 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { dataWriteAllowed } from "../lib/dataEpoch";
 import { freeAppearance } from "./catalog";
 import { hasVerifiedPurchase } from "./entitlements";
-import { offerFile } from "./exportFile";
+import { bookPdfFileName, offerFile } from "./exportFile";
 import type { BookEdition } from "./model";
 import { bookPdf, imagesZip, pagePng, paintPage, prepareLayout, releaseCanvas } from "./output";
-import { PAGE_DIMENSIONS, type Layout, type OutputText, type PageSize, type Surface } from "./pageLayout";
-import { selectedOriginal } from "./originalText";
+import { BOOK_TYPESETTING, PAGE_DIMENSIONS, type BookTypesetting, type Layout, type OutputText, type PageSection, type PageSize, type Surface } from "./pageLayout";
+import { preserveUneditedText, selectedOriginal } from "./originalText";
 import type { TsuzuriCopy, TsuzuriMessage } from "./messages";
 
 export type OutputKind = "basic" | "styled" | "image";
 
 export type OutputRequest = {
-  edition: Pick<BookEdition, "cover" | "appearance">;
+  edition: Pick<BookEdition, "cover" | "appearance"> & Partial<Pick<BookEdition, "id">>;
   pieces: OutputText[];
   kind: OutputKind;
   index: number;
   example?: boolean;
 };
+
+const FONT_SIZES = Array.from({ length: 13 }, (_, index) => 10 + index);
+const LINE_SPACINGS = [1.4, 1.5, 1.6, 1.71, 1.8, 1.9, 2];
+const GUTTER_WIDTHS = Array.from({ length: 16 }, (_, index) => index);
+
+type PreviewPosition = { section: PageSection; offset: number };
+
+function previewPage(layout: Layout | null, { section, offset }: PreviewPosition) {
+  if (!layout) return 0;
+  const first = layout.pages.findIndex((page) => page.section === section);
+  if (first < 0) return 0;
+  const end = layout.pages.findIndex((page, index) => index > first && page.section !== section);
+  return Math.min(first + offset, (end < 0 ? layout.pages.length : end) - 1);
+}
 
 export function OutputStudio({ request, c, epoch, owned, onPurchase, onBusy }: {
   request: OutputRequest; c: TsuzuriCopy; epoch: string | null; owned: boolean; onPurchase?: () => void; onBusy: (busy: boolean) => void;
@@ -26,10 +40,14 @@ export function OutputStudio({ request, c, epoch, owned, onPurchase, onBusy }: {
   const isPdf = kind !== "image";
   const [size, setSize] = useState<PageSize>(kind === "image" ? "portrait" : "A5");
   const [direction, setDirection] = useState(edition.appearance.direction);
+  const [binding, setBinding] = useState(edition.appearance.binding);
   const [surface, setSurface] = useState<Surface>(kind === "basic" ? "white" : "paper");
+  const [coverTitle, setCoverTitle] = useState(edition.cover.title || pieces[0]?.title || "");
+  const [typesetting, setTypesetting] = useState(() => ({ ...BOOK_TYPESETTING,
+    contents: pieces.length >= 3, separatePassages: !!example && pieces.length > 1,
+  }));
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [toc, setToc] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [excerpt, setExcerpt] = useState<string | null>(null);
   const selection = useRef<HTMLTextAreaElement>(null);
@@ -38,18 +56,21 @@ export function OutputStudio({ request, c, epoch, owned, onPurchase, onBusy }: {
   const cachedFile = useRef<{ layout: Layout; page: number; all: boolean; file: Blob } | null>(null);
   const imageText = pieces[index];
   const options = useMemo(() => ({
-    appearance: { ...(kind === "basic" ? freeAppearance(edition.appearance) : edition.appearance), direction },
+    appearance: { ...(kind === "basic" ? freeAppearance(edition.appearance) : edition.appearance), direction, binding },
     text: isPdf ? pieces : [excerpt === null ? imageText : { title: "", body: excerpt }],
-    cover: isPdf ? edition.cover : undefined,
-    size, surface, contents: toc, attempt,
-  }), [edition, kind, direction, isPdf, pieces, excerpt, imageText, size, surface, toc, attempt]);
+    cover: isPdf ? { ...edition.cover, title: coverTitle } : undefined,
+    book: isPdf ? { ...typesetting, contentsTitle: c.toc, untitled: c.untitled } : undefined,
+    size, surface, attempt,
+  }), [edition, kind, direction, binding, isPdf, pieces, excerpt, imageText, coverTitle, typesetting,
+    c.toc, c.untitled, size, surface, attempt]);
   const [prepared, setPrepared] = useState<{ options: typeof options; layout: Layout | null } | null>(null);
-  const [position, setPosition] = useState<{ options: typeof options; page: number } | null>(null);
+  const [position, setPosition] = useState<PreviewPosition>({ section: "cover", offset: 0 });
   const [painted, setPainted] = useState<{ options: typeof options; page: number; failed: boolean } | null>(null);
   const [status, setStatus] = useState<{ options: typeof options; message: TsuzuriMessage } | null>(null);
   const current = prepared?.options === options ? prepared : null;
   const layout = current?.layout ?? null;
-  const page = position?.options === options ? position.page : 0;
+  const page = useMemo(() => previewPage(layout, position), [layout, position]);
+  const shown = layout?.pages[page];
   const pagePaint = painted?.options === options && painted.page === page ? painted : null;
   const previewError = current && !layout ? "fontLoad" : pagePaint?.failed ? "previewFailed" : null;
   const message = previewError ?? (status?.options === options ? status.message : null);
@@ -57,14 +78,31 @@ export function OutputStudio({ request, c, epoch, owned, onPurchase, onBusy }: {
   const [paperWidth, paperHeight] = PAGE_DIMENSIONS[size];
   const rightBinding = options.appearance.binding === "right";
 
+  function selectPage(index: number) {
+    if (!layout) return;
+    const section = layout.pages[index].section;
+    setPosition({ section, offset: index - layout.pages.findIndex((page) => page.section === section) });
+  }
+
+  function showSection(section: PageSection) {
+    setPosition((position) => position.section === section ? position : { section, offset: 0 });
+  }
+
+  function updateTypesetting(change: Partial<BookTypesetting>, section: PageSection = "body") {
+    setTypesetting((current) => ({ ...current, ...change }));
+    showSection(section);
+  }
+
   useEffect(() => {
     let stale = false;
     cachedFile.current = null;
-    void prepareLayout(options).then(
-      (layout) => { if (!stale) setPrepared({ options, layout }); },
-      () => { if (!stale) setPrepared({ options, layout: null }); },
-    );
-    return () => { stale = true; };
+    const timer = window.setTimeout(() => {
+      void prepareLayout(options).then(
+        (layout) => { if (!stale) setPrepared({ options, layout }); },
+        () => { if (!stale) setPrepared({ options, layout: null }); },
+      );
+    }, 100);
+    return () => { stale = true; window.clearTimeout(timer); };
   }, [options]);
 
   useEffect(() => {
@@ -116,7 +154,7 @@ export function OutputStudio({ request, c, epoch, owned, onPurchase, onBusy }: {
       verifyExport();
       cachedFile.current = { layout, page: filePage, all, file };
       const name = isPdf
-        ? (example ? "zanshin-sample.pdf" : "zanshin-book.pdf")
+        ? (example ? "zanshin-sample.pdf" : bookPdfFileName(coverTitle, size, edition.id))
         : all ? "zanshin-pages.zip" : `zanshin-page-${page + 1}.png`;
       setStatus({ options, message: await offerFile(file, name, epoch) });
     } catch (error) {
@@ -145,7 +183,7 @@ export function OutputStudio({ request, c, epoch, owned, onPurchase, onBusy }: {
       {kind !== "basic" && !owned && <p>{c.paidPreview}</p>}
       {previewError && <button type="button" onClick={() => setAttempt((value) => value + 1)}>{c.retry}</button>}
       <details className="ts-output-settings">
-        <summary><span>{c.outputSettings}</span>{isPdf && <span className="ts-output-size">{size}</span>}</summary>
+        <summary><span>{isPdf ? c.pdfSettings : c.outputSettings}</span>{isPdf && <span className="ts-output-size">{size}</span>}</summary>
         <fieldset className="ts-controls ts-output-fields" disabled={busy}>
           <label>{c.direction}<select aria-label={c.direction} value={direction} onChange={(event) => setDirection(event.target.value as typeof direction)}>
             <option value="horizontal">{c.horizontal}</option><option value="vertical">{c.vertical}</option>
@@ -159,7 +197,37 @@ export function OutputStudio({ request, c, epoch, owned, onPurchase, onBusy }: {
             <option value="paper">{c.paperSurface}</option><option value="light">{c.lightSurface}</option>
             <option value="white">{c.whiteSurface}</option>
           </select></label>}
-          {kind !== "image" && <label className="ts-output-toc"><input type="checkbox" checked={toc} onChange={(event) => setToc(event.target.checked)} /> {c.toc}</label>}
+          {isPdf && <>
+            <label>{c.binding}<select value={binding} onChange={(event) => {
+              setBinding(event.target.value as typeof binding);
+              showSection("body");
+            }}>
+              <option value="left">{c.left}</option><option value="right">{c.right}</option>
+            </select></label>
+            <label>{c.pdfGutter}<select value={typesetting.gutterMm} onChange={(event) => updateTypesetting({ gutterMm: Number(event.target.value) })}>
+              {GUTTER_WIDTHS.map((width) => <option key={width} value={width}>{width} mm</option>)}
+            </select></label>
+            <label>{c.pdfFontSize}<select value={typesetting.fontSize} onChange={(event) => updateTypesetting({ fontSize: Number(event.target.value) })}>
+              {FONT_SIZES.map((size) => <option key={size} value={size}>{size} pt</option>)}
+            </select></label>
+            <label>{c.pdfLineSpacing}<select value={typesetting.lineSpacing} onChange={(event) => updateTypesetting({ lineSpacing: Number(event.target.value) })}>
+              {LINE_SPACINGS.map((spacing) => <option key={spacing} value={spacing}>{spacing} ×</option>)}
+            </select></label>
+            <label className="ts-output-cover-title">{c.pdfCoverTitle}
+              <textarea dir="auto" lang="" rows={1} value={coverTitle} onChange={(event) => {
+                setCoverTitle(preserveUneditedText(coverTitle, event.target.value));
+                showSection("cover");
+              }} />
+            </label>
+            <div className="ts-output-toggles">
+              <label><input type="checkbox" checked={typesetting.contents}
+                onChange={(event) => updateTypesetting({ contents: event.target.checked }, event.target.checked ? "contents" : "body")} /> {c.toc}</label>
+              <label><input type="checkbox" checked={typesetting.pageNumbers}
+                onChange={(event) => updateTypesetting({ pageNumbers: event.target.checked })} /> {c.pdfPageNumbers}</label>
+              <label><input type="checkbox" checked={typesetting.separatePassages}
+                onChange={(event) => updateTypesetting({ separatePassages: event.target.checked })} /> {c.pdfPassageBreaks}</label>
+            </div>
+          </>}
           {kind === "image" && <details>
             <summary>{c.excerpt}</summary>
             <label>{c.excerptHint}<textarea rows={4} dir="auto" lang="" readOnly value={imageText.body} ref={selection} /></label>
@@ -175,15 +243,29 @@ export function OutputStudio({ request, c, epoch, owned, onPurchase, onBusy }: {
       </details>
       <div className="ts-output">
         <div className="ts-output-pagebar">
-          {layout?.pages[page].cover && <span>{c.cover}</span>}
+          {shown?.section === "cover" && <span>{c.cover}</span>}
+          {shown?.section === "contents" && <span>{c.toc}</span>}
           {layout && <div className="ts-row ts-output-pagination" dir={rightBinding ? "rtl" : "ltr"}>
             <button type="button" aria-label={c.previousSheet} disabled={busy || page === 0}
-              onClick={() => setPosition({ options, page: page - 1 })}>
+              onClick={() => selectPage(page - 1)}>
               <span aria-hidden="true" dir="ltr">{rightBinding ? "›" : "‹"}</span>
             </button>
-            <span aria-live="polite" dir="ltr"><span className="sr-only">{c.page} </span>{page + 1} / {layout.pages.length}</span>
+            <span aria-live="polite" dir="ltr" className={isPdf ? "sr-only" : undefined}><span className="sr-only">{c.page} </span>{page + 1} / {layout.pages.length}</span>
+            {isPdf && <div className="ts-output-page-jump" dir="ltr">
+              <input className="ts-output-page-input" type="text" inputMode="numeric" aria-label={c.pdfJumpPage}
+                size={String(layout.pages.length).length + 1} key={page} defaultValue={page + 1} disabled={busy}
+                onFocus={(event) => event.currentTarget.select()}
+                onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }}
+                onBlur={(event) => {
+                  const value = event.currentTarget.value.normalize("NFKC").trim();
+                  const destination = /^\d+$/.test(value) ? Math.min(Math.max(1, Number(value)), layout.pages.length) : page + 1;
+                  event.currentTarget.value = String(destination);
+                  if (destination !== page + 1) selectPage(destination - 1);
+                }} />
+              <span aria-hidden="true">/ {layout.pages.length}</span>
+            </div>}
             <button type="button" aria-label={c.nextSheet} disabled={busy || page === layout.pages.length - 1}
-              onClick={() => setPosition({ options, page: page + 1 })}>
+              onClick={() => selectPage(page + 1)}>
               <span aria-hidden="true" dir="ltr">{rightBinding ? "‹" : "›"}</span>
             </button>
           </div>}
@@ -191,8 +273,8 @@ export function OutputStudio({ request, c, epoch, owned, onPurchase, onBusy }: {
         <div className="ts-output-paper" style={{ "--ts-page-ratio": paperWidth / paperHeight } as CSSProperties}
           aria-hidden="true" ref={preview} />
       </div>
-      {layout && <>
-        <details className="ts-output-text"><summary>{c.outputText}</summary><pre dir="auto" lang="">{layout.pages[page].lines.map((line) => line.text).join("\n")}</pre></details>
+      {shown && <>
+        <details className="ts-output-text"><summary>{c.outputText}</summary><pre dir="auto" lang="">{shown.lines.map((line) => line.text).join("\n")}</pre></details>
         {!isPdf && <p>{Math.round(paperWidth / Math.max(paperWidth, paperHeight) * 2048)} × {Math.round(paperHeight / Math.max(paperWidth, paperHeight) * 2048)} px</p>}
       </>}
       {owned && kind === "image" && layout && layout.pages.length > 1 && <button type="button" disabled={busy || !pageReady}

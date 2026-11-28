@@ -167,7 +167,8 @@ public final class ZanshinTsuzuriPlugin: CAPPlugin, CAPBridgedPlugin, UIAdaptive
 
     @objc func shareFile(_ call: CAPPluginCall) {
         guard let path = call.getString("path"),
-              path.range(of: #"^zanshin-exports/[a-f0-9]{32}/[a-zA-Z0-9_-]+\.(pdf|png|txt|json|zip)$"#,
+              path.utf8.count <= 189,
+              path.range(of: #"\Azanshin-exports/[a-f0-9]{32}/[\p{L}\p{M}\p{N}_-]+\.(pdf|png|txt|json|zip)\z"#,
                          options: .regularExpression) != nil,
               let cache = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else {
             call.reject("Invalid file", "exportFailed")

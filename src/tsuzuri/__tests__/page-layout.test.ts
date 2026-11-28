@@ -1,10 +1,11 @@
 import { expect, it } from "vitest";
 import { BASIC_APPEARANCE, blankCover } from "../model";
-import { layoutPages } from "../pageLayout";
+import { BOOK_TYPESETTING, layoutPages } from "../pageLayout";
 
 const context = {
   measureText: (text: string) => ({ width: text.length * 12 }),
 } as CanvasRenderingContext2D;
+const book = { ...BOOK_TYPESETTING, contentsTitle: "目次", untitled: "無題" };
 
 it("keeps wrapped vertical URLs sideways without changing their original text", () => {
   const url = "https://example.test/" + "long-path/".repeat(40) + "?key=word";
@@ -42,12 +43,70 @@ it.each(["horizontal", "vertical"] as const)("keeps a long %s cover title comple
   });
   const firstBody = layout.pages.findIndex((page) => page.lines.some((line) => line.text === body));
   expect(firstBody).toBeGreaterThan(1);
-  expect(layout.pages[0].cover).toBe(true);
-  expect(layout.pages[firstBody].cover).toBe(false);
+  expect(layout.pages[0].section).toBe("cover");
+  expect(layout.pages[firstBody].section).toBe("body");
 
   const coverLines = layout.pages.slice(0, firstBody).flatMap((page) => page.lines);
   expect(coverLines.map((line) => line.text).join("")).toBe(title);
   const firstLine = layout.pages[firstBody].lines[0];
   const axis = direction === "vertical" ? "y" : "x";
   expect(coverLines[0][axis]).toBeGreaterThan(firstLine[axis]);
+});
+
+it.each(["horizontal", "vertical"] as const)("mirrors the binding margin in a %s book and applies body typography", (direction) => {
+  const rendering = (binding: "left" | "right") => layoutPages(context, {
+    text: [{ title: "", body: "First\nSecond" }, { title: "", body: "Third" }],
+    appearance: { ...BASIC_APPEARANCE, direction, binding }, size: "A6", surface: "white",
+    book: { ...book, separatePassages: true, gutterMm: 12, fontSize: 18, lineSpacing: 1.9 },
+  });
+  const left = rendering("left");
+  const right = rendering("right");
+  expect(left.pages.map((page) => page.folio?.align)).toEqual(["right", "left"]);
+  expect(right.pages.map((page) => page.folio?.align)).toEqual(["left", "right"]);
+  expect(left.pages[0].lines[0].x - right.pages[0].lines[0].x).toBeCloseTo(12 * 72 / 25.4);
+  expect(right.pages[1].lines[0].x - left.pages[1].lines[0].x).toBeCloseTo(12 * 72 / 25.4);
+  const [first, second] = right.pages[0].lines;
+  expect(first.size).toBe(18);
+  expect(direction === "horizontal" ? second.y - first.y : first.x - second.x).toBeCloseTo(18 * 1.9);
+});
+
+it("creates a numbered, linked contents section with all printed destinations after pagination", () => {
+  const notes = Array.from({ length: 36 }, (_, index) => ({
+    title: index === 0 ? "" : `Chapter ${index + 1}`,
+    body: `Passage ${index + 1}\n${"遠くの窓に、小さな灯りが見えていた。".repeat(index === 8 ? 110 : 1)}`,
+  }));
+  const layout = layoutPages(context, {
+    text: notes, cover: { ...blankCover("窓辺の小さな灯り"), front: "はじめに" },
+    appearance: { ...BASIC_APPEARANCE, direction: "vertical", binding: "right" }, size: "A6", surface: "white",
+    book: { ...book, contents: true, separatePassages: true, gutterMm: 15, fontSize: 22, lineSpacing: 2 },
+  });
+  const contents = layout.pages.filter((page) => page.section === "contents");
+  expect(contents.length).toBeGreaterThan(1);
+  const links = contents.flatMap((page) => page.links ?? []);
+  expect(links).toHaveLength(notes.length);
+  expect(links[0].title).toBe("Passage 1");
+  for (const [index, link] of links.entries()) {
+    const target = layout.pages[link.destination.page];
+    expect(target.section).toBe("body");
+    expect(target.lines[0].text).toBe(index === 0 ? "Passage 1" : notes[index].title);
+    expect(target.folio?.number).toBe(link.destination.page + 1);
+    expect(link.rect[2]).toBeLessThan(layout.width);
+    expect(link.rect[3]).toBeLessThan(layout.height);
+  }
+  expect(contents.flatMap((page) => page.lines.filter((line) => /^\d+$/.test(line.text)).map((line) => Number(line.text))))
+    .toEqual(links.map((link) => link.destination.page + 1));
+  expect(layout.pages.filter((page) => page.section !== "body").every((page) => page.folio === undefined)).toBe(true);
+});
+
+it.each(["horizontal", "vertical"] as const)("points to distinct %s passages even when they share a printed page", (direction) => {
+  const layout = layoutPages(context, {
+    text: [{ title: "", body: "Some rain" }, { title: "", body: "A still pond" }],
+    appearance: { ...BASIC_APPEARANCE, direction }, size: "A5", surface: "white",
+    book: { ...book, contents: true, pageNumbers: false },
+  });
+  const [first, second] = layout.pages[0].links!;
+  const axis = direction === "horizontal" ? "top" : "left";
+  expect(first.destination.page).toBe(second.destination.page);
+  expect(first.destination[axis]).not.toBe(second.destination[axis]);
+  expect(layout.pages.every((page) => !page.folio)).toBe(true);
 });

@@ -1,11 +1,15 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { Directory, Filesystem } from "@capacitor/filesystem";
+import { graphemeSegments } from "unicode-segmenter/grapheme";
 import { dataWriteAllowed } from "../lib/dataEpoch";
 import { newId } from "./model";
 import { EXPORT_DIRECTORY } from "./nativeFiles";
+import type { PageSize } from "./pageLayout";
 
 const bridge = registerPlugin<{ shareFile(options: { path: string; size: number }): Promise<{ completed: boolean }> }>("ZanshinTsuzuri");
 const WRITE_CHUNK_BYTES = 256 * 1024;
+const SAFE_FILE_NAME = /^[\p{L}\p{M}\p{N}_-]+\.(pdf|png|txt|json|zip)$/u;
+const textEncoder = new TextEncoder();
 let active = Promise.resolve();
 const objectUrls = new Set<string>();
 
@@ -21,6 +25,20 @@ export function fileBlob(bytes: Uint8Array<ArrayBufferLike>, type: string): Blob
     ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)
     : new Uint8Array(bytes);
   return new Blob([view], { type });
+}
+
+export function bookPdfFileName(title: string, size: PageSize, editionId?: string) {
+  const safe = title.normalize("NFC").replace(/[^\p{L}\p{M}\p{N}_-]+/gu, "-").replace(/^[-_]+|[-_]+$/g, "");
+  let stem = "";
+  let bytes = 0;
+  for (const { segment } of graphemeSegments(safe)) {
+    bytes += textEncoder.encode(segment).length;
+    if (bytes > 116) break;
+    stem += segment;
+  }
+  const id = editionId?.replace(/[^a-z0-9]/gi, "").slice(0, 8);
+  const fallback = id ? `zanshin-book-${id}` : "zanshin-book";
+  return `${/[\p{L}\p{N}]/u.test(stem) ? stem.replace(/[-_]+$/, "") : fallback}-${size}.pdf`;
 }
 
 function requireWritableEpoch(epoch: string | null) {
@@ -56,6 +74,7 @@ async function stageFile(file: Blob, path: string, epoch: string | null) {
 
 export async function offerFile(file: Blob, name: string, epoch: string | null) {
   requireWritableEpoch(epoch);
+  if (!SAFE_FILE_NAME.test(name) || textEncoder.encode(name).length > 140) throw new Error("exportFailed");
   if (file.size === 0 && !name.endsWith(".txt")) throw new Error("exportFailed");
   if (!Capacitor.isNativePlatform()) {
     const url = URL.createObjectURL(file);

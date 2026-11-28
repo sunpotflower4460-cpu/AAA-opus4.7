@@ -72,7 +72,8 @@ function fontSample({ cover, text }: Parameters<typeof layoutPages>[1]) {
 export async function prepareLayout(options: Parameters<typeof layoutPages>[1]) {
   const { brush } = options.appearance;
   const font = brush === "mincho" || !ALL_BRUSHES.some((id) => id === brush)
-    ? loadOutputFont() : document.fonts.load(`14px ${brushFamily(brush, true)}`, fontSample(options));
+    ? loadOutputFont() : document.fonts.load(`14px ${brushFamily(brush, true)}`,
+      `${fontSample(options)}${options.book ? `0123456789…${options.book.contentsTitle}${options.book.untitled}` : ""}`);
   await Promise.all([font, options.surface === "white" ? undefined : loadTexture(options.appearance.paper)]);
   const { node, context } = canvas(1, 1);
   try {
@@ -99,9 +100,22 @@ export function paintPage(layout: Layout, index: number, longEdge: number) {
       context.drawImage(texture, 0, 0, width, height);
       context.restore();
     }
-    if (pages[index].cover) paintCover(context, layout);
+    if (index === 0 && pages[index].section === "cover") paintCover(context, layout);
     context.fillStyle = surface === "white" ? "#241f1b" : paper.ink;
     if (appearance.ink === "soft") context.globalAlpha = 0.89;
+    const firstRow = pages[index].links?.[0];
+    if (firstRow) {
+      const [left, top, right] = firstRow.rect;
+      context.save();
+      context.globalAlpha *= 0.33;
+      context.strokeStyle = context.fillStyle;
+      context.lineWidth = 0.55;
+      context.beginPath();
+      context.moveTo(left, top - 5);
+      context.lineTo(right, top - 5);
+      context.stroke();
+      context.restore();
+    }
     paintText(context, pages[index], appearance);
     if (context.isContextLost?.()) throw new Error("exportFailed");
     return node;
@@ -162,9 +176,15 @@ export async function bookPdf(layout: Layout, onPage?: (index: number) => void):
   const [api, fontkit, fontBytes] = await Promise.all([import("pdf-lib"), import("@pdf-lib/fontkit"), loadOutputFont()]);
   const {
     PDFDocument, PDFHexString, PDFName, PDFOperator, PDFOperatorNames, beginText, endText,
-    setFontAndSize, setTextMatrix, showText, setTextRenderingMode, TextRenderingMode,
+    setFontAndSize, setTextMatrix, showText, setTextRenderingMode, TextRenderingMode, ReadingDirection, Duplex, PrintScaling,
   } = api;
   const pdf = await PDFDocument.create();
+  if (layout.metadata?.title.trim()) pdf.setTitle(layout.metadata.title, { showInWindowTitleBar: true });
+  if (layout.metadata?.author.trim()) pdf.setAuthor(layout.metadata.author);
+  const preferences = pdf.catalog.getOrCreateViewerPreferences();
+  preferences.setReadingDirection(layout.appearance.binding === "right" ? ReadingDirection.R2L : ReadingDirection.L2R);
+  preferences.setDuplex(Duplex.DuplexFlipLongEdge);
+  preferences.setPrintScaling(PrintScaling.None);
   pdf.registerFontkit(fontkit.default);
   const font = await pdf.embedFont(fontBytes, { subset: true });
   const characters = new Set(font.getCharacterSet());
@@ -208,6 +228,30 @@ export async function bookPdf(layout: Layout, onPage?: (index: number) => void):
         PDFOperator.of(PDFOperatorNames.EndMarkedContent), endText(),
       );
     }
+  }
+  const pdfPages = pdf.getPages();
+  const destinations = layout.pages.flatMap((page, pageIndex) => (page.links ?? []).map((link) => {
+    const [left, top, right, bottom] = link.rect;
+    const position = link.destination;
+    const dest = [pdfPages[position.page].ref, PDFName.of("XYZ"), position.left, layout.height - position.top, null];
+    pdfPages[pageIndex].node.addAnnot(pdf.context.register(pdf.context.obj({
+      Type: "Annot", Subtype: "Link", Border: [0, 0, 0],
+      Rect: [left, layout.height - bottom, right, layout.height - top], Dest: dest,
+    })));
+    return { title: link.title, dest };
+  }));
+  if (destinations.length) {
+    const outline = pdf.context.nextRef();
+    const items = destinations.map(() => pdf.context.nextRef());
+    destinations.forEach(({ title, dest }, index) => {
+      pdf.context.assign(items[index], pdf.context.obj({
+        Title: PDFHexString.fromText(title), Parent: outline, Dest: dest,
+        ...(index > 0 ? { Prev: items[index - 1] } : {}),
+        ...(index < items.length - 1 ? { Next: items[index + 1] } : {}),
+      }));
+    });
+    pdf.context.assign(outline, pdf.context.obj({ Type: "Outlines", First: items[0], Last: items[items.length - 1], Count: items.length }));
+    pdf.catalog.set(PDFName.of("Outlines"), outline);
   }
   return fileBlob(await pdf.save(), "application/pdf");
 }

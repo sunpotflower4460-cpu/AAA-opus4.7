@@ -6,7 +6,7 @@ import { loadNotes } from "../../lib/storage";
 import { markDataErase } from "../../lib/dataEpoch";
 import { blankDraft, bindDraft, editionDraft, emptyLibrary } from "../model";
 import { eraseAllData } from "../erase";
-import { offerFile } from "../exportFile";
+import { bookPdfFileName, offerFile } from "../exportFile";
 import { eraseLibrary, adoptLibraryCandidate, readLibrary, readLibraryRecords, writeLibrary } from "../repository";
 import { eraseNativeBooksAndExports, mirrorLibrary, nativeLibraryCheck } from "../nativeFiles";
 
@@ -146,6 +146,24 @@ it("preserves an empty original text export and rejects an empty PDF", async () 
   });
   await expect(offerFile(new Blob([], { type: "text/plain" }), "zanshin-draft.txt", null))
     .resolves.toBe("shareFinished");
+  expect(files.size).toBe(0);
+});
+
+it("stages titled PDFs by a bounded Unicode filename without treating the title as a path", async () => {
+  const file = new Blob(["some PDF data"], { type: "application/pdf" });
+  const name = bookPdfFileName(" 雨のあと / Cafe\u0301：📖\n", "A6");
+  expect(name).toBe("雨のあと-Café-A6.pdf");
+  expect(new TextEncoder().encode(bookPdfFileName("𠮷野桜".repeat(100), "A5")).length).toBeLessThan(140);
+  expect(bookPdfFileName("📖", "A5", "sample-identifier")).toBe("zanshin-book-sampleid-A5.pdf");
+  await expect(offerFile(file, "別の場所/メモ.pdf", null)).rejects.toThrow("exportFailed");
+  expect(beforeWrite).not.toHaveBeenCalled();
+  shareFile.mockImplementationOnce(async ({ path, size }) => {
+    expect(path).toMatch(/^zanshin-exports\/[0-9a-f]{32}\/雨のあと-Café-A6\.pdf$/);
+    expect(atob(files.get(path)!)).toBe("some PDF data");
+    expect(size).toBe(file.size);
+    return { completed: true };
+  });
+  await expect(offerFile(file, name, null)).resolves.toBe("shareFinished");
   expect(files.size).toBe(0);
 });
 

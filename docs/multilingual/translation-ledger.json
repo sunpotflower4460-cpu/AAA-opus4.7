@@ -299,7 +299,7 @@
         "tsuzuri.aboutTsuzuri"
       ],
       "review": "needs-review",
-      "fingerprint": "0ca4f160152c5ffe83391f51ed302cd7cb885557f8c8490d1f4d5648fd769f40",
+      "fingerprint": "7f98e1592bd08ac32fb1a10608402b3cbb8ff4fd373a56b92b55d2eb1effd3cd",
       "evidence": null
     },
     {
@@ -435,6 +435,14 @@
         "tsuzuri.pdfPreview",
         "tsuzuri.samplePdf",
         "tsuzuri.outputSettings",
+        "tsuzuri.pdfSettings",
+        "tsuzuri.pdfGutter",
+        "tsuzuri.pdfFontSize",
+        "tsuzuri.pdfLineSpacing",
+        "tsuzuri.pdfCoverTitle",
+        "tsuzuri.pdfPageNumbers",
+        "tsuzuri.pdfPassageBreaks",
+        "tsuzuri.pdfJumpPage",
         "tsuzuri.outputText",
         "tsuzuri.outputLoading",
         "tsuzuri.previewFailed",
@@ -496,7 +504,7 @@
         "tsuzuri.keepBooks"
       ],
       "review": "needs-review",
-      "fingerprint": "2a0ba0f5bc134447d4ce57861bbb0ee903ce58d202a04af93522d496374c2190",
+      "fingerprint": "31bda5b6d0006c5b35eaabd24b4713f137db225468ac03719731cd8ba243510f",
       "evidence": null
     }
   ]
