@@ -11,8 +11,6 @@ type DisplayDate = { displayDate: string };
 type InterfaceMessages = {
   appName: string;
   taglineLines: PoeticLines;
-  emptyTitleLines: PoeticLines;
-  emptySubtitleLines: PoeticLines;
   notesList: string;
   searchPlaceholder: string;
   clearSearch: string;
@@ -39,7 +37,6 @@ type InterfaceMessages = {
   horizontal: string;
   creationDate: (args: DisplayDate) => string;
   changeDate: (args: DisplayDate) => string;
-  timeOfDay: Record<"morning" | "afternoon" | "evening" | "night", string>;
   brush: string;
   brushCurrent: (args: { brushName: string }) => string;
   brushDescription: string;
@@ -146,9 +143,7 @@ const enCount = (value: number) => new Intl.NumberFormat("en", { numberingSystem
 const ja = {
   ...rescueMessages.ja,
   appName: "残心",
-  taglineLines: ["書いたあとにも、", "心が残る。"],
-  emptyTitleLines: ["ひとことでも、", "途中のままでも。"],
-  emptySubtitleLines: ["入力した内容は、", "この端末に自動保存されます。"],
+  taglineLines: ["書いたあとにも、心が残る。"],
   notesList: "メモ一覧",
   searchPlaceholder: "題名と本文から探す",
   clearSearch: "検索を消す",
@@ -156,15 +151,15 @@ const ja = {
   notesCountLabel: ({ noteCount }) => noteCount === 0 ? "まだメモはありません" : `メモ ${jaCount(noteCount)}件`,
   searchResultCountLabel: ({ noteCount }) =>
     noteCount === 0 ? "一致するメモは0件です" : `${jaCount(noteCount)}件 見つかりました`,
-  localOnly: "この端末に保存",
+  localOnly: "この端末に自動保存",
   noSearchResult: "この言葉に一致するメモはありません",
   noSearchResultHint: "別の言葉でも探せます",
   back: "一覧へ",
   backToSearch: "検索結果へ",
   backToRead: "読み返しへ",
-  titlePlaceholder: "タイトル（任意）",
+  titlePlaceholder: "題名（任意）",
   bodyLabel: "本文",
-  bodyPlaceholder: "いま残したい言葉を、ここに。",
+  bodyPlaceholder: "ここから。",
   titleLengthGuide: ({ graphemeCount, recommendedCount }) =>
     `タイトルは${jaCount(graphemeCount)}文字です。${jaCount(recommendedCount)}文字は目安です。このまま保存できます。`,
   untitled: "無題",
@@ -177,7 +172,6 @@ const ja = {
   horizontal: "横書き",
   creationDate: ({ displayDate }) => `作成日 ${displayDate}`,
   changeDate: ({ displayDate }) => `変更日時 ${displayDate}`,
-  timeOfDay: { morning: "朝の余白", afternoon: "昼の余白", evening: "夕の余白", night: "夜の余白" },
   brush: "筆あと",
   brushCurrent: ({ brushName }) => `筆あと（${brushName}）`,
   brushDescription: "書いた言葉の字の表情を選びます。",
@@ -296,9 +290,7 @@ const ja = {
 const en = {
   ...rescueMessages.en,
   appName: "Zanshin",
-  taglineLines: ["Write a little.", "Return whenever you like."],
-  emptyTitleLines: ["A line is enough."],
-  emptySubtitleLines: ["Your note saves as you write."],
+  taglineLines: ["A line is enough."],
   notesList: "Notes",
   searchPlaceholder: "Search titles and text",
   clearSearch: "Clear search",
@@ -307,7 +299,7 @@ const en = {
     noteCount === 0 ? "No notes yet" : noteCount === 1 ? "1 note" : `${enCount(noteCount)} notes`,
   searchResultCountLabel: ({ noteCount }) =>
     noteCount === 0 ? "No matches" : noteCount === 1 ? "1 matching note" : `${enCount(noteCount)} matching notes`,
-  localOnly: "Stored on this device",
+  localOnly: "Autosaved on this device",
   noSearchResult: "No notes match your search.",
   noSearchResultHint: "Try a different word or phrase.",
   back: "Back to notes",
@@ -315,7 +307,7 @@ const en = {
   backToRead: "Back to reading",
   titlePlaceholder: "Title (optional)",
   bodyLabel: "Note text",
-  bodyPlaceholder: "Write what you’d like to keep.",
+  bodyPlaceholder: "Begin here.",
   titleLengthGuide: ({ graphemeCount, recommendedCount }) =>
     `${enCount(graphemeCount)} characters. A title of ${enCount(recommendedCount)} or fewer is suggested. You can keep the full title.`,
   untitled: "Untitled",
@@ -328,7 +320,6 @@ const en = {
   horizontal: "Horizontal",
   creationDate: ({ displayDate }) => `Created ${displayDate}`,
   changeDate: ({ displayDate }) => `Last changed ${displayDate}`,
-  timeOfDay: { morning: "Morning", afternoon: "Afternoon", evening: "Evening", night: "Night" },
   brush: "Writing style",
   brushCurrent: ({ brushName }) => `Writing style (${brushName})`,
   brushDescription: "Choose how your handwriting and notes look.",

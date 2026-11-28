@@ -1,33 +1,34 @@
 import { useState } from "react";
 import type { UiLocale } from "../i18n/locales";
 import { BookPage } from "./BookPage";
-import { PRESETS, SAMPLE_BOOKS, type SAMPLE_IDS } from "./catalog";
-import { blankDraft, type Appearance } from "./model";
+import { sampleBook, type SampleId } from "./catalog";
 import type { TsuzuriCopy } from "./messages";
+import type { OutputRequest } from "./OutputStudio";
 import { MaterialFields, StylePicker } from "./StylePicker";
 
-export function SampleStudio({ id, locale, c, startLabel, canStart, onTry, onHide }: {
-  id: (typeof SAMPLE_IDS)[number];
+export function SampleStudio({ id, locale, c, startLabel, canStart, onTry, onHide, onPdf }: {
+  id: SampleId;
   locale: UiLocale;
   c: TsuzuriCopy;
   startLabel: string;
   canStart: boolean;
   onTry: () => void;
   onHide: () => void;
+  onPdf: (request: OutputRequest, trigger: HTMLButtonElement) => void;
 }) {
-  const sample = SAMPLE_BOOKS[id];
-  const name = c[sample.title];
-  const [cover] = useState(() => ({ ...blankDraft(locale === "ja" ? "vertical" : "horizontal").cover, title: name }));
-  const [appearance, update] = useState<Appearance>(() => ({
-    ...blankDraft(locale === "ja" ? "vertical" : "horizontal").appearance,
-    ...PRESETS[sample.preset],
-  }));
+  const sample = sampleBook(id, locale, c);
+  const { cover, pieces: text } = sample;
+  const [appearance, update] = useState(sample.appearance);
   const [index, setIndex] = useState(0);
   const [overview, setOverview] = useState(false);
-  const text = sample.passages[locale].map((body) => ({ title: "", body }));
   return (
     <>
-      <div className="ts-intro"><h1>{name}</h1><p>{c.sampleLabel}</p></div>
+      <div className="ts-view-heading">
+        <h1>{cover.title}</h1>
+        <button type="button" onClick={(event) => onPdf({
+          edition: { cover, appearance }, pieces: text, kind: "basic", index: 0, example: true,
+        }, event.currentTarget)}>{c.samplePdf}</button>
+      </div>
       <div className="ts-sample-navigation">
         {appearance.format === "BK02" && <button type="button" onClick={() => setOverview(!overview)}>{overview ? c.reading : c.overview}</button>}
         {(appearance.format !== "BK02" || !overview) && <div className="ts-row ts-paging">

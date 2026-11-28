@@ -26,10 +26,10 @@ export function ChoosePassages({ notes, draft, locale, update, next, onCheck, on
   return (
     <>
       <div className="ts-intro"><h1>{c.selectTitle}</h1><p>{c.selectHint}</p></div>
-      <label>{c.search}<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
       <details>
-        <summary>{c.pinnedOnly} · {c.fromDate}</summary>
+        <summary>{c.filter}</summary>
         <div className="ts-controls">
+          <label>{c.search}<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
           <label><input type="checkbox" checked={pinned} onChange={(event) => setPinned(event.target.checked)} /> {c.pinnedOnly}</label>
           <label>{c.fromDate}<input type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
           <label>{c.throughDate}<input type="date" value={through} onChange={(event) => setThrough(event.target.value)} /></label>
@@ -53,7 +53,7 @@ export function ChoosePassages({ notes, draft, locale, update, next, onCheck, on
           </label>
         ))}
       </section>
-      <button type="button" className="ts-primary" disabled={draft.passages.length === 0} onClick={next}>
+      <button type="button" className="ts-primary ts-choose-next" disabled={draft.passages.length === 0} onClick={next}>
         {c.next} · {new Intl.NumberFormat(locale).format(draft.passages.length)}
       </button>
     </>
@@ -82,12 +82,24 @@ export function DraftStudio({ draft, notes, locale, update, selectMore, onBind, 
   const updatePiece = (updated: DraftPassage) => update({
     ...draft, passages: draft.passages.map((item) => item.id === updated.id ? updated : item),
   });
+  const cannotSave = saving || !draft.passages.length || !!paidState;
+  const resetStyle = () => update({ ...draft, appearance: { ...BASIC_APPEARANCE,
+    direction: a.direction, binding: a.binding } });
   return (
     <>
-      <div className="ts-intro"><h1>{c.draftTitle}</h1><p>{c.fixedOriginal}</p></div>
+      <div className="ts-view-heading"><h1>{c.draftTitle}</h1></div>
       <label className="ts-book-title">{c.title}
         <textarea rows={1} dir="auto" lang="" value={draft.cover.title} onChange={(event) => updateCover("title", event.target.value)} />
       </label>
+      <div className="ts-row">
+        <button className="ts-primary" type="button" disabled={cannotSave}
+          onClick={() => onBind(false)}>{draft.bookId ? c.saveEdition : c.bind}</button>
+        <button className="ts-text-action" type="button" disabled={cannotSave}
+          onClick={() => onBind(true)}>{c.saveAndExport}</button>
+      </div>
+      {paidState && <div className="ts-controls"><p role="status">{paidState}</p>
+        <button type="button" onClick={resetStyle}>{c.useFree}</button>
+      </div>}
       {draft.passages[0] && <BookPage appearance={a} text={draft.passages[0]} cover={draft.cover} />}
       {children}
       <details>
@@ -106,11 +118,13 @@ export function DraftStudio({ draft, notes, locale, update, selectMore, onBind, 
           <label>{c.binding}<select aria-label={c.binding} value={a.binding} onChange={(event) => update({ ...draft, appearance: { ...a, binding: event.target.value as typeof a.binding } })}>
             <option value="left">{c.left}</option><option value="right">{c.right}</option>
           </select></label>
+          {!paidState && <button type="button" onClick={resetStyle}>{c.useFree}</button>}
         </div>
       </details>
-      <details open={draft.passages.length > 1 || undefined}>
+      <details>
         <summary>{c.arranged} · {new Intl.NumberFormat(locale).format(draft.passages.length)}</summary>
         <div className="ts-list">
+          <p className="ts-quiet-copy">{c.fixedOriginal}</p>
           {draft.passages.map((piece, index) => (
             <div className="ts-piece" key={piece.id}>
               <p dir="auto" lang={piece.title ? "" : locale}>{piece.title || c.untitled}</p>
@@ -129,15 +143,6 @@ export function DraftStudio({ draft, notes, locale, update, selectMore, onBind, 
           <button type="button" onClick={selectMore}>{c.selectMore}</button>
         </div>
       </details>
-      {paidState && <p role="status">{paidState}</p>}
-      <div className="ts-row">
-        <button className="ts-primary" type="button" disabled={saving || !draft.passages.length || !!paidState}
-          onClick={() => onBind(false)}>{draft.bookId ? c.saveEdition : c.bind}</button>
-        {draft.bookId && <button type="button" disabled={saving || !draft.passages.length || !!paidState}
-          onClick={() => onBind(true)}>{c.saveAndExport}</button>}
-        <button type="button" onClick={() => update({ ...draft, appearance: { ...BASIC_APPEARANCE,
-          direction: a.direction, binding: a.binding } })}>{c.useFree}</button>
-      </div>
     </>
   );
 }

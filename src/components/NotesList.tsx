@@ -85,10 +85,16 @@ export function NotesList({
           <button
             type="button"
             onClick={(event) => onOpenAbout(event.currentTarget)}
-            className="zanshin-about-entry flex min-h-[44px] flex-wrap items-center justify-end gap-gr-2 rounded-full px-gr-3 font-mincho text-[12px] tracking-[0.08em] text-ink-muted transition-soft hover:text-sumi"
+            title={copy.aboutOpen}
+            aria-haspopup="dialog"
+            className="zanshin-about-entry flex h-[44px] w-[44px] items-center justify-center rounded-full text-ink-muted transition-soft hover:text-sumi"
           >
-            <span>{copy.aboutOpen}</span>
-            {locale === "ja" && <span lang="en">Language</span>}
+            <span className="sr-only">{copy.aboutOpen}</span>
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.25"
+              aria-hidden="true" focusable="false">
+              <circle cx="10" cy="10" r="7.45" />
+              <path strokeLinecap="round" d="M10 9.2v4.45m0-7.45v.15" />
+            </svg>
           </button>
         )}
         <div className="mx-auto flex w-full max-w-[390px] flex-col items-center gap-gr-3 text-center">
@@ -97,24 +103,18 @@ export function NotesList({
             <h1 className="font-mincho text-[26px] leading-none tracking-[0.2em] text-sumi">
               {copy.appName}
             </h1>
-            {locale === "ja" && (
-              <p lang="en" className="english-subcopy text-[9px] tracking-[0.24em] opacity-80">Zanshin</p>
-            )}
           </div>
           {showIntro && <ZanshinPaperSlip lines={copy.taglineLines} />}
         </div>
       </header>
 
       <div className="zanshin-home-tools mx-auto w-full max-w-[430px] pt-gr-2">
-        <SearchBar value={query} onChange={onQueryChange} />
+        {(notes.length > 0 || query !== "") && <SearchBar value={query} onChange={onQueryChange} />}
         <span className="sr-only" role="status" ref={liveResult} />
         <div className="zanshin-list-status mt-gr-3 grid gap-y-gr-2 px-gr-1">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-gr-2">
-            <p className="font-mincho tracking-[0.12em] jp-text-discipline">
-              {isSearching ? copy.searchResultCountLabel({ noteCount }) : copy.notesCountLabel({ noteCount })}
-            </p>
-            <p className="tracking-[0.1em]">{copy.localOnly}</p>
-          </div>
+          <p className={isSearching ? "font-mincho tracking-[0.12em] jp-text-discipline" : "sr-only"}>
+            {isSearching ? copy.searchResultCountLabel({ noteCount }) : copy.notesCountLabel({ noteCount })}
+          </p>
           <div className="flex flex-wrap items-center gap-x-gr-2">
             {onOpenBooks && (
               <button type="button" className="ts-book-entry" aria-haspopup="dialog" onClick={(event) => onOpenBooks(event.currentTarget)}>

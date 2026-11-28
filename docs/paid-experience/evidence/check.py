@@ -22,31 +22,37 @@ PRIMARY = "zanshin.notes.v1"
 COPY = {
     "ja": {
         "shelf": "メモを本にする", "new": "メモを書く", "first": "最初のメモを書く", "body": "本文", "notes": "一覧へ",
-        "make": "メモを選ぶ", "untitled": "無題", "next": "本の仕上がりを見る", "bind": "本を保存",
-        "select": "本にするメモを選ぶ", "book_title": "本の題名", "own_books": "作った本",
-        "back": "戻る", "saved": "一冊を保存しました", "free": "全文の基本PDF", "generate": "ファイルを作成",
+        "make": "メモを選ぶ", "untitled": "無題", "next": "仕上がりを見る", "bind": "本を保存",
+        "select": "メモを選ぶ", "book_title": "本の題名", "own_books": "作った本",
+        "back": "戻る", "saved": "本を保存しました", "free": "PDFに書き出す", "generate": "PDFを書き出す",
+        "pdf_preview": "PDFプレビュー", "sample_pdf": "PDFの見本", "next_sheet": "次の面へ", "next_passage": "次の篇へ",
+        "save_pdf": "保存してPDFへ",
+        "sample_line": "風がやんだあとも、葉だけが少し揺れていた。", "second_passage": "帰り道のパン屋。",
         "open": "読む · 無題", "backup": "バックアップと復元", "out": "保存済みデータをJSONに書き出す",
         "file": "バックアップを選ぶ", "import": "確認した内容を追加", "done": "メモと冊子の復元を完了しました。",
-        "sample": "見本を読む", "sample_a": "拾った景色", "overview": "全体を見る",
+        "sample": "見本", "sample_a": "拾った景色", "overview": "全体を見る",
         "everyday": "ふだんの紙と筆あと", "compare": "紙肌を同じ色で比較",
         "styles": "仕立て", "style": "詩の連なり", "basic": "日々の基本",
         "dark": "暗色で読む", "texture": "紙肌を弱める", "lettering": "筆あと",
         "options": "紙・筆あと・表紙を整える", "author": "作者名", "front": "前書き", "after": "あとがき",
-        "txt": "原文をTXTで取り出す", "erase_done": "端末内の文章データを削除しました。",
+        "txt": "原文をTXTで取り出す", "other_exports": "ほかの書き出し", "erase_done": "端末内の文章データを削除しました。",
     },
     "en": {
         "shelf": "Make a book from notes", "new": "New note", "first": "Write your first note", "body": "Note text", "notes": "Back to notes",
         "make": "Choose notes", "untitled": "Untitled", "next": "Preview book", "bind": "Save book",
-        "select": "Choose notes for your book", "book_title": "Book title", "own_books": "Your books",
-        "back": "Back", "saved": "Book saved", "free": "Basic PDF with full text", "generate": "Create file",
+        "select": "Choose notes", "book_title": "Book title", "own_books": "Your books",
+        "back": "Back", "saved": "Book saved", "free": "Export as PDF", "generate": "Export PDF",
+        "pdf_preview": "PDF preview", "sample_pdf": "Sample PDF", "next_sheet": "Next page", "next_passage": "Next passage",
+        "save_pdf": "Save and open PDF",
+        "sample_line": "The wind fell still.", "second_passage": "The bakery on my way home",
         "open": "Read · Untitled", "backup": "Backup and restore", "out": "Export saved data as JSON",
         "file": "Choose a backup", "import": "Add the reviewed content", "done": "Notes and books were restored.",
-        "sample": "Read sample books", "sample_a": "Scenes on the way", "overview": "See all panels",
+        "sample": "Samples", "sample_a": "Scenes on the way", "overview": "See all panels",
         "everyday": "Everyday paper and lettering", "compare": "Compare texture in one color",
         "styles": "Style", "style": "A string of poems", "basic": "Everyday basics",
         "dark": "Read on a dark background", "texture": "Reduce paper texture", "lettering": "Lettering",
         "options": "Adjust paper, lettering, and cover", "author": "Author", "front": "Preface", "after": "Afterword",
-        "txt": "Export original text as TXT", "erase_done": "Writing on this device was erased.",
+        "txt": "Export original text as TXT", "other_exports": "Other export options", "erase_done": "Writing on this device was erased.",
     },
 }
 
@@ -71,6 +77,20 @@ def run_ui(browser, url, out, locale):
     page.goto(url)
     click(page, copy, "shelf")
     expect(page.get_by_role("button", name=copy["sample_a"], exact=True)).to_be_visible()
+    sample_pdf = page.get_by_role("button", name=copy["sample_pdf"], exact=True)
+    sample_pdf.click()
+    expect(page.get_by_role("heading", name=copy["sample_pdf"], exact=True)).to_be_in_viewport()
+    expect(page.locator(".ts-output-paper canvas")).to_be_in_viewport(timeout=15000)
+    click(page, copy, "next_sheet")
+    sample = out / f"{locale}-sample.pdf"
+    save_file(page, copy, "generate", sample)
+    sample_text = subprocess.check_output(["pdftotext", "-raw", sample, "-"], text=True)
+    assert copy["sample_a"] in sample_text
+    assert copy["sample_line"].replace(" ", "") in "".join(sample_text.split())
+    assert page.evaluate("(key) => localStorage.getItem(key)", PRIMARY) is None
+    click(page, copy, "back")
+    expect(sample_pdf).to_be_focused()
+    expect(page.get_by_role("heading", name=copy["own_books"], exact=True)).to_have_count(0)
     click(page, copy, "first")
     page.get_by_role("textbox", name=copy["body"], exact=True).fill(BODY)
     click(page, copy, "notes")
@@ -95,6 +115,7 @@ def run_ui(browser, url, out, locale):
     click(page, copy, "bind")
     expect(page.get_by_text(copy["saved"], exact=True)).to_be_visible()
     original = out / f"{locale}-original.txt"
+    page.get_by_text(copy["other_exports"], exact=True).click()
     save_file(page, copy, "txt", original)
     assert original.read_bytes().decode("utf-8") == "\n\n".join((AUTHOR, FRONT, BODY, AFTER))
     click(page, copy, "free")
@@ -111,6 +132,13 @@ def run_ui(browser, url, out, locale):
     expect(page.get_by_role("heading", name=copy["own_books"], exact=True)).to_be_visible()
     expect(page.get_by_role("heading", name=copy["sample"], exact=True)).to_be_visible()
     click(page, copy, "sample_a")
+    click(page, copy, "next_passage")
+    expect(page.locator(".ts-retained-view:not([hidden]) .ts-reading").first).to_contain_text(copy["second_passage"])
+    click(page, copy, "sample_pdf")
+    expect(page.locator(".ts-output-paper canvas")).to_be_visible(timeout=15000)
+    click(page, copy, "back")
+    expect(page.locator(".ts-retained-view:not([hidden]) .ts-reading").first).to_contain_text(copy["second_passage"])
+    expect(page.get_by_role("button", name=copy["sample_pdf"], exact=True)).to_be_focused()
     click(page, copy, "overview")
     expect(page.locator(".ts-fold-overview button")).to_have_count(4)
     click(page, copy, "back")
@@ -190,7 +218,7 @@ def run_order(browser, url):
     expect(page.get_by_text(copy["saved"], exact=True)).to_be_visible()
     assert page.locator(".ts-paper pre").text_content() == "One line."
     click(page, copy, "back")
-    page.get_by_role("button", name="Close", exact=True).click()
+    click(page, copy, "notes")
     click(page, copy, "new")
     page.get_by_role("textbox", name=copy["body"], exact=True).fill("Second line.")
     page.wait_for_function("JSON.parse(localStorage.getItem('zanshin.notes.v1') || '[]').some(n => n.body === 'Second line.')")
@@ -198,12 +226,13 @@ def run_order(browser, url):
     click(page, copy, "shelf")
     click(page, copy, "open")
     page.get_by_role("button", name="Arrange", exact=True).click()
-    page.get_by_text("Selected passages · 1", exact=True).click()
+    page.get_by_text("Selected notes · 1", exact=True).click()
     page.get_by_role("button", name="Add notes", exact=True).click()
     page.get_by_role("checkbox", name="Untitled Second line.").check()
     click(page, copy, "next", exact=False)
+    page.get_by_text("Selected notes · 2", exact=True).click()
     page.locator(".ts-piece").nth(1).get_by_role("button", name="Move earlier", exact=True).click()
-    page.get_by_role("button", name="Bind a new edition", exact=True).click()
+    page.get_by_role("button", name="Save new edition", exact=True).click()
     expect(page.get_by_text(copy["saved"], exact=True)).to_be_visible()
     assert page.locator(".ts-paper pre").text_content() == "Second line."
     page.get_by_text("Previous editions", exact=True).click()
@@ -285,22 +314,30 @@ def run_reader_navigation(browser, url, out):
     click(page, copy, "make")
     page.get_by_role("checkbox", name="Morning reflections", exact=False).check()
     click(page, copy, "next", exact=False)
-    click(page, copy, "bind")
-    expect(page.get_by_text(copy["saved"], exact=True)).to_be_visible()
-    page.add_style_tag(content="html { font-size: 200% }")
+    click(page, copy, "save_pdf")
+    expect(page.get_by_role("heading", name=copy["pdf_preview"], exact=True)).to_be_visible()
+    click(page, copy, "back")
+    expect(page.get_by_role("heading", level=1, name="Morning reflections", exact=True)).to_be_visible()
+    page.evaluate("document.documentElement.style.setProperty('font-size', '200%', 'important')")
+    page.wait_for_function("getComputedStyle(document.documentElement).fontSize === '32px'")
+    page.evaluate("document.fonts.ready")
     viewport = page.locator(".ts-dialog")
     pane = page.locator(".ts-reading")
     axis = "scrollLeft" if pane.get_attribute("data-direction") == "vertical" else "scrollTop"
     offset = -280 if axis == "scrollLeft" else 280
     button = page.get_by_role("button", name=copy["free"], exact=True)
-    button.scroll_into_view_if_needed()
-    # WebKit can scroll the inner reading pane while revealing the export button.
-    pane.evaluate("(el, [axis, offset]) => { el[axis] = offset; }", [axis, offset])
-    assert pane.evaluate("(el, axis) => el[axis]", axis) == offset
-    prior = viewport.evaluate("el => el.scrollTop")
-    assert prior > 100
-    button.click()
-    expect(page.get_by_role("heading", name="Preview the output")).to_be_in_viewport()
+    assert button.is_enabled()
+    prior, reading = button.evaluate("""(el, [axis, offset]) => {
+      const dialog = el.closest('.ts-dialog');
+      const pane = dialog.querySelector('.ts-reading');
+      dialog.scrollTop = 140;
+      pane[axis] = offset;
+      const position = [dialog.scrollTop, pane[axis]];
+      el.click();
+      return position;
+    }""", [axis, offset])
+    assert prior > 100 and reading == offset, (prior, reading)
+    expect(page.get_by_role("heading", name=copy["pdf_preview"])).to_be_in_viewport()
     assert viewport.evaluate("el => el.scrollTop") <= 2
     page.get_by_role("button", name=copy["back"], exact=True).press("Enter")
     expect(button).to_be_focused()

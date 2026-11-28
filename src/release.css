@@ -124,7 +124,6 @@ html[data-brush="tegaki"] {
 .zanshin-note-card__preview,
 .zanshin-app-title-block h1,
 .zanshin-main-copy,
-.zanshin-empty-title,
 .zanshin-brush-sample {
   font-family: var(--font-brush) !important;
 }
@@ -249,8 +248,7 @@ html[data-brush="tegaki"] {
 .zanshin-note-card__title,
 .zanshin-note-card__preview,
 .zanshin-main-copy,
-.zanshin-app-title-block h1,
-.zanshin-empty-title {
+.zanshin-app-title-block h1 {
   color: var(--ink);
   text-shadow: none !important;
 }
@@ -276,8 +274,7 @@ html[data-brush="tegaki"] {
 .zanshin-note-card__title,
 .zanshin-note-card__preview,
 .zanshin-main-copy,
-.zanshin-app-title-block h1,
-.zanshin-empty-title {
+.zanshin-app-title-block h1 {
   background-image:
     var(--phase33-ink-mottle),
     var(--phase33-ink-fine),
@@ -863,12 +860,6 @@ textarea.note-title-input {
 
 .zanshin-about-entry {
   margin-left: auto;
-  text-align: end;
-}
-
-.zanshin-about-entry [lang="en"] {
-  font-family: system-ui, sans-serif;
-  letter-spacing: normal;
 }
 
 .zanshin-screen-bar > div {

@@ -1,5 +1,7 @@
-import { BASIC_APPEARANCE, type Appearance } from "./model";
+import type { UiLocale } from "../i18n/locales";
 import { BRUSHES } from "../lib/brushPreference";
+import type { TsuzuriCopy } from "./messages";
+import { BASIC_APPEARANCE, blankCover, type Appearance } from "./model";
 
 export const PAPERS = {
   washi: { ground: "#fbf8ef", ink: "#27231e", rgb: "93,77,51" },
@@ -77,8 +79,9 @@ export const PRESET_NAMES = ["preset01", "preset02", "preset03", "preset04", "pr
 export const LETTERING_SAMPLE = { title: "残心 / Zanshin", body: "ゆっくりと、こころに残しておく。\n窓の向こうに、木の影と白い月。\nA quiet thought stays. Café · 123" };
 
 export const SAMPLE_IDS = ["scenes", "month"] as const;
+export type SampleId = (typeof SAMPLE_IDS)[number];
 
-export const SAMPLE_BOOKS = {
+const SAMPLE_BOOKS = {
   scenes: {
     title: "sampleA",
     preset: "ST03",
@@ -96,3 +99,18 @@ export const SAMPLE_BOOKS = {
     },
   },
 } as const;
+
+export function sampleBook(id: SampleId, locale: UiLocale, c: TsuzuriCopy) {
+  const sample = SAMPLE_BOOKS[id];
+  const appearance: Appearance = {
+    ...BASIC_APPEARANCE,
+    direction: locale === "ja" ? "vertical" : "horizontal",
+    binding: locale === "ja" ? "right" : "left",
+    ...PRESETS[sample.preset],
+  };
+  return {
+    cover: blankCover(c[sample.title]),
+    appearance,
+    pieces: sample.passages[locale].map((body) => ({ title: "", body })),
+  };
+}

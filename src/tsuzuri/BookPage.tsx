@@ -3,24 +3,38 @@ import { ReadingText } from "../components/ReadingText";
 import { brushFamily, paperId, paperTexture, PAPERS } from "./catalog";
 import type { Appearance, Cover, TextSnapshot } from "./model";
 
+function paperStyle(appearance: Appearance) {
+  const paper = PAPERS[paperId(appearance.paper)];
+  const texture = paperTexture(appearance.paper);
+  return {
+    "--book-ground": paper.ground, "--book-ink": paper.ink, "--book-grain": paper.rgb,
+    "--book-brush": brushFamily(appearance.brush), "--book-texture": texture ? `url("${texture}")` : undefined,
+  } as CSSProperties;
+}
+
+export function BookCoverButton({ appearance, title, label, lang, onOpen }: {
+  appearance: Appearance; title: string; label: string; lang: string; onOpen: () => void;
+}) {
+  return (
+    <button className="ts-cover-card" type="button" aria-label={label} style={paperStyle(appearance)}
+      data-cover={appearance.cover} data-binding={appearance.binding} onClick={onOpen}>
+      <span className="ts-cover-card-title" dir="auto" lang={lang}>{title}</span>
+    </button>
+  );
+}
+
 export function BookPage({ appearance, text, cover, viewport }: {
   appearance: Appearance;
   text: Pick<TextSnapshot, "title" | "body">;
   cover?: Cover;
   viewport?: RefObject<HTMLDivElement>;
 }) {
-  const paper = PAPERS[paperId(appearance.paper)];
-  const style = {
-    "--book-ground": paper.ground, "--book-ink": paper.ink, "--book-grain": paper.rgb,
-    "--book-brush": brushFamily(appearance.brush),
-    "--book-texture": paperTexture(appearance.paper) ? `url("${paperTexture(appearance.paper)}")` : undefined,
-  } as CSSProperties;
   function content(value: string) {
     return <ReadingText text={value} />;
   }
   return (
     <article className="ts-paper" data-paper={paperId(appearance.paper)} data-cover={cover ? appearance.cover : undefined}
-      data-book-format={appearance.format} data-ink={appearance.ink} data-binding={appearance.binding} data-cover-direction={appearance.direction} style={style}>
+      data-book-format={appearance.format} data-ink={appearance.ink} data-binding={appearance.binding} data-cover-direction={appearance.direction} style={paperStyle(appearance)}>
       <div className="ts-paper-texture" aria-hidden="true" />
       {cover && (cover.title || cover.author || cover.date || cover.detail || cover.address || appearance.cover !== "plain") && (
         <header className="ts-cover" dir="auto" lang="">

@@ -58,8 +58,15 @@
   backdrop-filter: blur(12px);
 }
 .ts-intro { display: grid; gap: 8px; margin-block: 13px; }
-.ts-intro h1 { font: 500 1.875rem/1.4 var(--font-display); overflow-wrap: anywhere; }
+.ts-intro h1, .ts-view-heading h1 { font: 500 1.875rem/1.4 var(--font-display); overflow-wrap: anywhere; }
 .ts-intro p { max-width: 48ch; color: var(--text-soft); }
+.ts-view-heading, .ts-shelf-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px 13px;
+}
 .ts-inner h2 { font: 1.25rem/1.4 var(--font-mincho, serif); }
 .ts-inner button, .ts-inner a[href] {
   min-height: 44px;
@@ -126,14 +133,9 @@
   overflow: hidden; white-space: pre-wrap; color: #625547;
 }
 .ts-piece { display: grid; padding-block: 8px; border-top: 1px solid #d9cdb8; }
-.ts-piece-details pre, #ts-book-export { padding: 13px; }
-.ts-shelf { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
-.ts-shelf-card { display: grid; align-content: start; gap: 8px; min-width: 0; }
-.ts-shelf-card .ts-paper { max-height: 15rem; overflow: hidden; }
+.ts-piece-details pre { padding: 13px; }
+.ts-choose-next { justify-self: start; }
 .ts-shelf-intro { gap: 10px; margin-block: 3px 5px; }
-.ts-shelf-intro p {
-  font: 0.9375rem/1.8 var(--font-display);
-}
 .ts-shelf-create { justify-self: start; }
 .ts-shelf-intro .ts-shelf-create { margin-block-start: 5px; }
 .ts-book-title { display: grid; gap: 5px; font-family: var(--font-display); }
@@ -142,42 +144,65 @@
   color: var(--text-body);
   font: 1rem/1.4 var(--font-display);
 }
-.ts-sample-grid {
+.ts-inner .ts-cover-card {
+  position: relative;
+  isolation: isolate;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-  gap: 10px;
+  place-items: center;
+  min-width: 0;
+  aspect-ratio: 4 / 5;
+  padding: 15px;
+  border-radius: 5px 10px 10px 5px;
+  overflow: hidden;
+  background-color: var(--book-ground);
+  background-image: var(--book-texture, var(--phase32-fibers-card)),
+    linear-gradient(135deg, transparent 38%, rgba(80, 53, 29, 0.065));
+  background-size: cover;
+  color: var(--book-ink);
+  box-shadow: 2px 2px 0 #fbf7ec, 3px 3px 0 #caba9d, 3px 7px 13px #59452824;
 }
-.ts-inner .ts-sample-card {
-  display: grid;
-  align-content: start;
-  gap: 8px;
-  min-block-size: 7rem;
-  padding: 13px 13px 15px 17px;
-  border-inline-start: 3px solid rgba(141, 111, 54, 0.32);
-  border-radius: 5px 11px 12px 5px;
-  background-color: var(--paper-light);
-  background-image: var(--phase32-fibers-card), linear-gradient(110deg, rgba(206, 181, 129, 0.10), transparent 58%);
-  background-size: 420px 420px, auto;
-  box-shadow: 0 3px 9px var(--color-shadow);
-  text-align: start;
+.ts-cover-card::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  inset-inline-start: 6%;
+  inline-size: 1px;
+  box-shadow: -3px 0 7px 1px #4d351825;
+  background: #72553342;
 }
-.ts-sample-title { font-size: 1.0625rem; line-height: 1.4; }
-.ts-sample-excerpt {
+.ts-cover-card[data-binding="right"]::before { inset-inline: auto 6%; }
+.ts-cover-card-title {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 4;
   overflow: hidden;
-  color: var(--text-soft);
-  font-size: 0.8125rem;
-  line-height: 1.65;
+  font: 1.0625rem/1.45 var(--book-brush);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.ts-cover-card[data-cover="CV01"] .ts-cover-card-title {
+  border: 1px solid #8f795e66;
+  background: #fbf8ee92;
+  padding: 0.4em 0.34em;
+}
+.ts-cover-card[data-cover="CV04"]::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 17%;
+  block-size: 0.48em;
+  background: #a88650a8;
 }
 .ts-sample-navigation { display: grid; gap: 5px; }
-.ts-inner .ts-sample-navigation > button {
+.ts-inner .ts-sample-navigation > button,
+.ts-inner .ts-text-action {
   justify-self: start;
   border-color: transparent;
   background: transparent;
   padding-inline: 0;
   color: var(--text-body);
+  font-size: 0.875rem;
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -228,8 +253,25 @@
 .ts-fold-overview button span:last-child { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
 .ts-paging { justify-content: space-between; }
 .ts-output { display: grid; gap: 13px; }
-.ts-output-paper { display: grid; justify-content: center; min-width: 0; }
-.ts-output-paper canvas { width: 100%; max-width: 100%; height: auto; box-shadow: 0 12px 28px #30292226; }
+.ts-output-pagebar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 13px;
+  color: var(--text-body);
+  font-size: 0.875rem;
+}
+.ts-output-pagination { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
+.ts-inner .ts-output-pagination button { min-width: 44px; padding: 0 8px; font: 1.375rem/1 var(--font-display); }
+.ts-output-paper { display: grid; justify-items: center; min-width: 0; }
+.ts-output-paper canvas {
+  max-inline-size: min(100%, 26rem);
+  max-block-size: min(62vh, 36rem);
+  box-shadow: 0 8px 22px #30292220;
+}
+.ts-output-status { color: var(--text-body); }
+.ts-output-status:empty { position: absolute; }
+.ts-quiet-copy { color: var(--text-soft); font-size: 0.875rem; }
 .ts-purchase { display: grid; gap: 13px; padding: 21px; background: #fffaf0; border: 1px solid #b8a78c; }
 .ts-erase-complete { position: relative; z-index: 2; padding: 13px; background: #fffaf0; color: #302922; text-align: center; }
 
@@ -275,9 +317,10 @@
   text-shadow: none;
 }
 .ts-draft-fields { display: grid; gap: 21px; }
-.ts-reader-holder:not([hidden]) { display: contents; }
+.ts-retained-view:not([hidden]) { display: contents; }
 .ts-inner, .ts-controls, .ts-list, .ts-draft-fields { grid-template-columns: minmax(0, 1fr); }
-.ts-shelf, .ts-style-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
+.ts-shelf { grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); }
+.ts-style-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
 .ts-inner > *, .ts-intro, .ts-cover { min-width: 0; }
 .ts-bar { flex-wrap: wrap; }
 .ts-paging > span { overflow-wrap: anywhere; }

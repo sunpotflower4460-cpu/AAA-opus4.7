@@ -5,9 +5,9 @@ import { useI18n } from "../i18n/useI18n";
 import { handleModalKeyDown } from "../components/modalKeyboard";
 import { applyRestoreNotes, makeArchive, planRestore, readArchive, replanRestoreNotes, type Archive } from "./backup";
 import { rememberBookDraft } from "./bookRescue";
-import { BookPage } from "./BookPage";
+import { BookCoverButton } from "./BookPage";
 import { BookReader } from "./BookReader";
-import { SAMPLE_BOOKS, SAMPLE_IDS } from "./catalog";
+import { sampleBook, SAMPLE_IDS, type SampleId } from "./catalog";
 import { ChoosePassages, DraftStudio } from "./DraftStudio";
 import { DraftRescue } from "./DraftRescue";
 import { eraseAllData } from "./erase";
@@ -28,6 +28,7 @@ import { validLibrary } from "./validation";
 import { adoptLibraryCandidate, LibraryError, readLibrary, readLibraryRecords, sameLibrary, writeLibrary, type RestoreJournal } from "./repository";
 
 type View = "shelf" | "choose" | "draft" | "read" | "output" | "data" | "sample" | "everyday";
+type OutputOrigin = "shelf" | "sample" | "read";
 type RecoveryCopy = { kind: "device" | "previous"; library: Library };
 type Recovery = { copies: RecoveryCopy[]; local: unknown };
 type Props = {
@@ -76,13 +77,13 @@ export default function BookStudio(props: Props) {
   const [draft, setDraft] = useState<BookDraft | null>(() => initialNote ? blankDraft(readingMode, initialNote) : null);
   const draftRef = useRef(draft);
   const dialog = useRef<HTMLDivElement>(null);
-  const readerReturn = useRef<{ top: number; trigger: HTMLButtonElement } | null>(null);
+  const outputReturn = useRef<{ view: OutputOrigin; top: number; trigger: HTMLButtonElement } | null>(null);
   const [library, setLibrary] = useState<Library | null>(null);
   const latest = useRef<Library | null>(null);
   const sequence = useRef<Promise<unknown>>(Promise.resolve());
   const [selected, setSelected] = useState<{ id: string; edition?: string } | null>(null);
-  const [sample, setSample] = useState<(typeof SAMPLE_IDS)[number]>("scenes");
-  const [request, setRequest] = useState<OutputRequest | null>(null);
+  const [sample, setSample] = useState<SampleId>("scenes");
+  const [output, setOutput] = useState<{ request: OutputRequest; origin: OutputOrigin } | null>(null);
   const [recovery, setRecovery] = useState<Recovery | null>(null);
   const [restore, setRestore] = useState<RestoreJournal | undefined>();
   const [archive, setArchive] = useState<Archive | null>(null);
@@ -153,9 +154,9 @@ export default function BookStudio(props: Props) {
   useLayoutEffect(() => {
     const surface = dialog.current;
     if (!surface) return;
-    if (view === "read" && readerReturn.current) {
-      const { top, trigger } = readerReturn.current;
-      readerReturn.current = null;
+    if (outputReturn.current?.view === view) {
+      const { top, trigger } = outputReturn.current;
+      outputReturn.current = null;
       surface.scrollTop = top;
       if (trigger.isConnected) {
         trigger.focus({ preventScroll: true });
@@ -250,8 +251,13 @@ export default function BookStudio(props: Props) {
 
   function openOutput(kind: OutputKind, index: number, trigger: HTMLButtonElement) {
     if (!library || !selected) return;
-    readerReturn.current = { top: dialog.current?.scrollTop ?? 0, trigger };
-    setRequest(getRequest(library, selected.id, kind, index, selected.edition));
+    showOutput(getRequest(library, selected.id, kind, index, selected.edition), "read", trigger);
+  }
+
+  function showOutput(request: OutputRequest, origin: OutputOrigin, trigger: HTMLButtonElement) {
+    outputReturn.current = { view: origin, top: dialog.current?.scrollTop ?? 0, trigger };
+    setOutput({ request, origin });
+    setStatus(null);
     setView("output");
   }
 
@@ -273,7 +279,8 @@ export default function BookStudio(props: Props) {
       openBook(id);
       setStatus("bookSaved");
       if (thenExport) {
-        setRequest(getRequest(saved, id, "basic"));
+        setOutput({ request: getRequest(saved, id, "basic"), origin: "read" });
+        setStatus(null);
         setView("output");
       }
     } catch (error) {
@@ -306,7 +313,11 @@ export default function BookStudio(props: Props) {
   function back() {
     if (busy || erasing) return;
     if (purchase) { setPurchase(false); return; }
-    if (view === "output") { setView("read"); return; }
+    if (view === "output") {
+      setView(output?.origin ?? "shelf");
+      setOutput(null);
+      return;
+    }
     if (view === "draft" || view === "choose") { void leaveDraft("shelf"); return; }
     if (view === "data") fileSelection.current++;
     if (view !== "shelf") { setView("shelf"); return; }
@@ -471,10 +482,9 @@ export default function BookStudio(props: Props) {
           <p role="status">{c.loading}</p>
         ) : <>
           {restore && view !== "data" && <button type="button" onClick={() => setView("data")}>{c.resumeRestore}</button>}
-          {view === "shelf" && <>
+          {(view === "shelf" || output?.origin === "shelf") && <div className="ts-retained-view" hidden={view !== "shelf"}>
             <div className="ts-intro ts-shelf-intro">
               <h1>{c.shelf}</h1>
-              <p>{c.shelfIntro}</p>
               {!notesReady && <p>{c.notesWait}</p>}
               <button className="ts-primary ts-shelf-create" type="button" disabled={!canStartBook} onClick={startFromNotes}>
                 {notes.length ? c.newBook : c.firstNote}
@@ -487,10 +497,8 @@ export default function BookStudio(props: Props) {
                   const version = library.editions.find((value) => value.id === item.editionId)!;
                   const passage = editionText(library, version)[0];
                   const title = version.cover.title || passage.title;
-                  return <div key={item.id} className="ts-shelf-card">
-                    <BookPage text={passage} appearance={{ ...version.appearance, direction: "horizontal" }} cover={version.cover} />
-                    <button type="button" onClick={() => openBook(item.id)}>{c.reading} · <span dir="auto" lang={title ? "" : locale}>{title || c.untitled}</span></button>
-                  </div>;
+                  return <BookCoverButton key={item.id} appearance={version.appearance} title={title || c.untitled}
+                    label={`${c.reading} · ${title || c.untitled}`} lang={title ? "" : locale} onOpen={() => openBook(item.id)} />;
                 })}
               </div>
             </section>}
@@ -503,16 +511,18 @@ export default function BookStudio(props: Props) {
               </div>
             ))}
             {samples.length > 0 && <section className="ts-shelf-section" aria-labelledby="ts-samples-title">
-              <h2 id="ts-samples-title">{c.samples}</h2>
-              <div className="ts-sample-grid">
+              <div className="ts-shelf-section-heading">
+                <h2 id="ts-samples-title">{c.samples}</h2>
+                <button className="ts-text-action" type="button" onClick={(event) => {
+                  const { pieces, ...edition } = sampleBook(samples[0], locale, c);
+                  showOutput({ edition, pieces, kind: "basic", index: 0, example: true }, "shelf", event.currentTarget);
+                }}>{c.samplePdf}</button>
+              </div>
+              <div className="ts-list ts-shelf">
                 {samples.map((id) => {
-                  const book = SAMPLE_BOOKS[id];
-                  const title = c[book.title];
-                  return <button className="ts-sample-card" type="button" key={id} aria-label={title} aria-describedby={`ts-sample-${id}-excerpt`}
-                    onClick={() => { setStatus(null); setSample(id); setView("sample"); }}>
-                    <span className="ts-sample-title">{title}</span>
-                    <span id={`ts-sample-${id}-excerpt`} className="ts-sample-excerpt">{book.passages[locale][0]}</span>
-                  </button>;
+                  const { appearance, cover } = sampleBook(id, locale, c);
+                  return <BookCoverButton key={id} appearance={appearance} title={cover.title} label={cover.title} lang={locale}
+                    onOpen={() => { setStatus(null); setSample(id); setView("sample"); }} />;
                 })}
               </div>
             </section>}
@@ -521,11 +531,13 @@ export default function BookStudio(props: Props) {
               <button type="button" onClick={() => setView("data")}>{c.backup}</button>
               {openPurchase && <button type="button" onClick={openPurchase}>{c.purchaseInfo}</button>}
             </div>
-          </>}
-          {view === "sample" && <SampleStudio id={sample} locale={locale} c={c}
+          </div>}
+          {(view === "sample" || output?.origin === "sample") && <div className="ts-retained-view" hidden={view !== "sample"}>
+            <SampleStudio id={sample} locale={locale} c={c}
             startLabel={notes.length ? c.tryOwn : c.firstNote} canStart={canStartBook} onTry={startFromNotes}
+            onPdf={(request, trigger) => showOutput(request, "sample", trigger)}
             onHide={() => void commit((current) => ({ ...current, hiddenSamples: [...new Set([...current.hiddenSamples, sample])] }))
-              .then(() => setView("shelf")).catch((error) => setStatus(errorMessage(error, "saveFailed")))} />}
+              .then(() => setView("shelf")).catch((error) => setStatus(errorMessage(error, "saveFailed")))} /></div>}
           {view === "everyday" && <EverydayStudio c={c} note={notesReady ? notes[0] : undefined}
             direction={readingMode} owned={owned} onStatus={setStatus} onPurchase={openPurchase} />}
           {view === "choose" && draft && <ChoosePassages notes={notesReady ? notes : []} onCheck={onCheckNotes} onBlocked={() => setStatus("notesWait")} draft={draft} locale={locale} update={changeDraft} next={() => setView("draft")} />}
@@ -544,7 +556,7 @@ export default function BookStudio(props: Props) {
               })).catch((error) => setStatus(errorMessage(error, "saveFailed")))} />}
             {limit && openPurchase && <button type="button" onClick={openPurchase}>{c.purchaseInfo}</button>}
           </DraftStudio></fieldset>}
-          {(view === "read" || view === "output") && book && edition && <div className="ts-reader-holder" hidden={view !== "read"}><BookReader library={library} book={book} edition={edition} key={readerKey} locale={locale} visible={view === "read"}
+          {(view === "read" || output?.origin === "read") && book && edition && <div className="ts-retained-view" hidden={view !== "read"}><BookReader library={library} book={book} edition={edition} key={readerKey} locale={locale} visible={view === "read"}
             onArrange={edition.id === book.editionId ? () => {
               changeDraft(library.drafts.find((item) => item.bookId === book.id && item.baseEditionId === book.editionId) ?? editionDraft(library, book));
               setView("draft");
@@ -559,7 +571,7 @@ export default function BookStudio(props: Props) {
             onBookmark={(bookmark) => void commit((current) => ({ ...current, books: current.books.map((item) =>
               item.id === book.id ? { ...item, bookmark } : item) })).then(() => setStatus("bookmarked")).catch((error) => setStatus(errorMessage(error, "saveFailed")))}
             onOutput={openOutput} onOriginal={(text) => void download(text, "zanshin-book.txt", "text/plain;charset=utf-8")} /></div>}
-          {view === "output" && request && <OutputStudio request={request} c={c} epoch={epoch} owned={owned} onPurchase={openPurchase} onBusy={setBusy} />}
+          {view === "output" && output && <OutputStudio request={output.request} c={c} epoch={epoch} owned={owned} onPurchase={openPurchase} onBusy={setBusy} />}
           {view === "data" && <>
             <div className="ts-intro"><h1>{c.backup}</h1><p>{c.backupNotice}</p></div>
             {!notesReady && <p>{c.notesWait}</p>}

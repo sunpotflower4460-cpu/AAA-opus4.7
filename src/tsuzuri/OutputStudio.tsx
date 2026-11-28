@@ -11,16 +11,18 @@ import type { TsuzuriCopy, TsuzuriMessage } from "./messages";
 export type OutputKind = "basic" | "styled" | "image";
 
 export type OutputRequest = {
-  edition: BookEdition;
+  edition: Pick<BookEdition, "cover" | "appearance">;
   pieces: OutputText[];
   kind: OutputKind;
   index: number;
+  example?: boolean;
 };
 
 export function OutputStudio({ request, c, epoch, owned, onPurchase, onBusy }: {
   request: OutputRequest; c: TsuzuriCopy; epoch: string | null; owned: boolean; onPurchase?: () => void; onBusy: (busy: boolean) => void;
 }) {
-  const { edition, pieces, kind, index } = request;
+  const { edition, pieces, kind, index, example } = request;
+  const isPdf = kind !== "image";
   const [size, setSize] = useState<PageSize>(kind === "image" ? "portrait" : "A5");
   const [direction, setDirection] = useState(edition.appearance.direction);
   const [surface, setSurface] = useState<Surface>(kind === "basic" ? "white" : "paper");
@@ -66,7 +68,9 @@ export function OutputStudio({ request, c, epoch, owned, onPurchase, onBusy }: {
         setStatus("purchaseRevoked");
         return;
       }
-      const name = kind !== "image" ? "zanshin-book.pdf" : all ? "zanshin-pages.zip" : `zanshin-page-${page + 1}.png`;
+      const name = isPdf
+        ? (example ? "zanshin-sample.pdf" : "zanshin-book.pdf")
+        : all ? "zanshin-pages.zip" : `zanshin-page-${page + 1}.png`;
       setStatus(await offerFile(file, name, epoch));
     } catch {
       setStatus("exportFailed");
@@ -78,52 +82,64 @@ export function OutputStudio({ request, c, epoch, owned, onPurchase, onBusy }: {
 
   return (
     <>
-      <div className="ts-intro"><h1>{c.outputPreview}</h1><p>{c.outputHint}</p><p>{c.outputFont}</p>
-        {edition.appearance.format === "BK02" && kind === "styled" && <p>{c.orderedPdf}</p>}</div>
+      <div className="ts-view-heading">
+        <h1>{isPdf ? (example ? c.samplePdf : c.pdfPreview) : c.outputPreview}</h1>
+        {kind !== "basic" && !owned
+          ? onPurchase && <button type="button" onClick={onPurchase}>{c.purchaseInfo}</button>
+          : <button className="ts-primary" type="button" disabled={busy || !layout} onClick={() => void generate()}>
+            {isPdf ? c.generate : c.savePageImage}</button>}
+      </div>
       {kind !== "basic" && !owned && <p>{c.paidPreview}</p>}
-      <fieldset className="ts-controls" disabled={busy}>
-        <label>{c.direction}<select aria-label={c.direction} value={direction} onChange={(event) => setDirection(event.target.value as typeof direction)}>
-          <option value="horizontal">{c.horizontal}</option><option value="vertical">{c.vertical}</option>
-        </select></label>
-        <label>{c.paperSize}<select aria-label={c.paperSize} value={size} onChange={(event) => setSize(event.target.value as PageSize)}>
-          {kind === "image" && <><option value="square">{c.sizeSquare}</option><option value="portrait">{c.sizePortrait}</option></>}
-          <option value="A5">A5{kind === "image" ? ` · ${c.sizePaper}` : ""}</option>
-          {kind !== "image" && <option value="A6">A6</option>}
-        </select></label>
-        {kind !== "basic" && <label>{c.surface}<select aria-label={c.surface} value={surface} onChange={(event) => setSurface(event.target.value as Surface)}>
-          <option value="paper">{c.paperSurface}</option><option value="light">{c.lightSurface}</option>
-          <option value="white">{c.whiteSurface}</option>
-        </select></label>}
-        {kind !== "image" && <label><input type="checkbox" checked={toc} onChange={(event) => setToc(event.target.checked)} /> {c.toc}</label>}
-        {kind === "image" && <details>
-          <summary>{c.excerpt}</summary>
-          <label>{c.excerptHint}<textarea rows={4} dir="auto" lang="" readOnly value={imageText.body} ref={selection} /></label>
-          <div className="ts-row"><button type="button" onClick={() => {
-            const field = selection.current;
-            if (field && field.selectionStart !== field.selectionEnd) setExcerpt(selectedOriginal(imageText.body, field.selectionStart, field.selectionEnd));
-          }}>{c.captureSelection}</button><button type="button" onClick={() => setExcerpt(null)}>{c.wholePiece}</button></div>
-          {excerpt !== null && <pre dir="auto" lang="">{excerpt}</pre>}
-        </details>}
-      </fieldset>
-      {kind === "image" && <p>{excerpt === null ? c.wholePiece : c.excerpt}</p>}
       {layout && <div className="ts-output">
-        <div className="ts-output-paper" aria-hidden="true" ref={preview} />
-        <details><summary>{c.currentPiece} · {c.page} {page + 1}</summary><pre dir="auto" lang="">{layout.pages[page].lines.map((line) => line.text).join("\n")}</pre></details>
-        <div className="ts-row ts-paging">
-          <button type="button" disabled={busy || page === 0} onClick={() => setPage(page - 1)}>{c.previousSheet}</button>
-          <span>{page + 1} / {layout.pages.length}</span>
-          <button type="button" disabled={busy || page === layout.pages.length - 1} onClick={() => setPage(page + 1)}>{c.nextSheet}</button>
+        <div className="ts-output-pagebar">
+          {isPdf && <span>{size}</span>}
+          <div className="ts-row ts-output-pagination">
+            <button type="button" aria-label={c.previousSheet} disabled={busy || page === 0} onClick={() => setPage(page - 1)}>
+              <span aria-hidden="true">‹</span>
+            </button>
+            <span aria-live="polite"><span className="sr-only">{c.page} </span>{page + 1} / {layout.pages.length}</span>
+            <button type="button" aria-label={c.nextSheet} disabled={busy || page === layout.pages.length - 1} onClick={() => setPage(page + 1)}>
+              <span aria-hidden="true">›</span>
+            </button>
+          </div>
         </div>
-        {kind === "image" && <p>{Math.round(layout.width / Math.max(layout.width, layout.height) * 2048)} × {Math.round(layout.height / Math.max(layout.width, layout.height) * 2048)} px</p>}
+        <div className="ts-output-paper" aria-hidden="true" ref={preview} />
+        <details><summary>{c.outputText}</summary><pre dir="auto" lang="">{layout.pages[page].lines.map((line) => line.text).join("\n")}</pre></details>
+        {!isPdf && <p>{Math.round(layout.width / Math.max(layout.width, layout.height) * 2048)} × {Math.round(layout.height / Math.max(layout.width, layout.height) * 2048)} px</p>}
       </div>}
-      {kind !== "basic" && !owned
-        ? onPurchase && <button type="button" onClick={onPurchase}>{c.purchaseInfo}</button>
-        : <button className="ts-primary" type="button" disabled={busy || !layout} onClick={() => void generate()}>
-          {kind === "image" ? c.savePageImage : c.generate}</button>}
+      <span role="status" className="ts-output-status">{busy ? c.generating : status ? c[status] : !layout ? c.outputLoading : ""}</span>
+      {status === "fontLoad" && <button type="button" onClick={() => setAttempt((value) => value + 1)}>{c.retry}</button>}
+      <details className="ts-output-settings">
+        <summary>{c.outputSettings}</summary>
+        <fieldset className="ts-controls" disabled={busy}>
+          <label>{c.direction}<select aria-label={c.direction} value={direction} onChange={(event) => setDirection(event.target.value as typeof direction)}>
+            <option value="horizontal">{c.horizontal}</option><option value="vertical">{c.vertical}</option>
+          </select></label>
+          <label>{c.paperSize}<select aria-label={c.paperSize} value={size} onChange={(event) => setSize(event.target.value as PageSize)}>
+            {kind === "image" && <><option value="square">{c.sizeSquare}</option><option value="portrait">{c.sizePortrait}</option></>}
+            <option value="A5">A5{kind === "image" ? ` · ${c.sizePaper}` : ""}</option>
+            {kind !== "image" && <option value="A6">A6</option>}
+          </select></label>
+          {kind !== "basic" && <label>{c.surface}<select aria-label={c.surface} value={surface} onChange={(event) => setSurface(event.target.value as Surface)}>
+            <option value="paper">{c.paperSurface}</option><option value="light">{c.lightSurface}</option>
+            <option value="white">{c.whiteSurface}</option>
+          </select></label>}
+          {kind !== "image" && <label><input type="checkbox" checked={toc} onChange={(event) => setToc(event.target.checked)} /> {c.toc}</label>}
+          {kind === "image" && <details>
+            <summary>{c.excerpt}</summary>
+            <label>{c.excerptHint}<textarea rows={4} dir="auto" lang="" readOnly value={imageText.body} ref={selection} /></label>
+            <div className="ts-row"><button type="button" onClick={() => {
+              const field = selection.current;
+              if (field && field.selectionStart !== field.selectionEnd) setExcerpt(selectedOriginal(imageText.body, field.selectionStart, field.selectionEnd));
+            }}>{c.captureSelection}</button><button type="button" onClick={() => setExcerpt(null)}>{c.wholePiece}</button></div>
+            {excerpt !== null && <pre dir="auto" lang="">{excerpt}</pre>}
+          </details>}
+          {isPdf && <p className="ts-quiet-copy">{c.outputFont}</p>}
+          {edition.appearance.format === "BK02" && kind === "styled" && <p className="ts-quiet-copy">{c.orderedPdf}</p>}
+        </fieldset>
+      </details>
       {owned && kind === "image" && layout && layout.pages.length > 1 && <button type="button" disabled={busy}
         onClick={() => void generate(true)}>{c.saveAllImages}</button>}
-      <span role="status">{busy ? c.generating : status ? c[status] : !layout ? c.loading : ""}</span>
-      {status === "fontLoad" && <button type="button" onClick={() => setAttempt((value) => value + 1)}>{c.retry}</button>}
     </>
   );
 }

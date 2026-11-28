@@ -66,7 +66,7 @@ Zanshin is a free, offline iPhone writing app. You can start on a fresh install 
 
 1. Open About this app (「このアプリについて」) and set Language (「言語」) to English if desired. Read the privacy policy opens the policy in the app.
 2. Tap New note (「メモを書く」), enter a title and some text, and wait for Saved (「保存済み」). Tap Back to notes, reopen the note, and switch between Horizontal and Vertical. Edit and pin the note or search for it from the list.
-3. From the list, open Make a book from notes (「メモを本にする」). Tap Choose notes, select the note, then tap Preview book and Save book. Open Basic PDF with full text and tap Create file to open the iOS share sheet.
+3. From the list, open Make a book from notes (「メモを本にする」). Sample PDF opens a real PDF preview. For your own book, tap Choose notes, select the note, then tap Preview book and Save and open PDF. Tap Export PDF to open the iOS share sheet.
 4. From Make a book from notes, open Backup and restore (「バックアップと復元」) to export a JSON backup or review a file for restore. The app processes notes and books locally, and the reviewer chooses the destination for an exported file.
 5. With a test note, choose Edit, then Delete this note and confirm. Tap Undo within 10 seconds while the app is open.
 

@@ -1,5 +1,5 @@
 import { useI18n } from "../i18n/useI18n";
-import { formatZanshinDate, getTimeOfDay, makeNoteDateFormatter } from "../lib/zanshinDate";
+import { formatZanshinDate, makeNoteDateFormatter } from "../lib/zanshinDate";
 
 type ZanshinDateStampProps = {
   isoString: string;
@@ -22,10 +22,7 @@ export function ZanshinDateStamp({
 }: ZanshinDateStampProps) {
   const { copy, locale } = useI18n();
   const date = formatZanshinDate(isoString);
-  const timeOfDay = getTimeOfDay(isoString);
-
-  // 壊れた日時から「夜の余白」だけが残るような誤表示をしない。
-  if (!timeOfDay || !date) return null;
+  if (!date) return null;
   const displayDate = decorative ? null : makeNoteDateFormatter({ formatLocale: locale })(isoString);
 
   return (
@@ -41,7 +38,6 @@ export function ZanshinDateStamp({
     >
       <span className="zanshin-moon-seal" aria-hidden="true" />
       <span className="zanshin-date-stamp__text">
-        <span className="zanshin-yohaku-label">{copy.timeOfDay[timeOfDay]}</span>
         <time className="zanshin-date" dateTime={isoString} aria-label={displayDate ? copy.creationDate({ displayDate }) : undefined}>
           {date}
         </time>

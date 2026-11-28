@@ -152,10 +152,14 @@ export function adoptSource(passage: DraftPassage, note: Note, keepBookText = fa
   };
 }
 
+export function blankCover(title = ""): Cover {
+  return { title, author: "", date: "", front: "", after: "", detail: "", address: "", closing: "" };
+}
+
 export function blankDraft(direction: Appearance["direction"], note?: Note): BookDraft {
   return {
     id: newId(), bookId: null, baseEditionId: null,
-    cover: { title: "", author: "", date: "", front: "", after: "", detail: "", address: "", closing: "" },
+    cover: blankCover(),
     appearance: { ...BASIC_APPEARANCE, direction, binding: direction === "vertical" ? "right" : "left" },
     passages: note ? [passageFromNote(note)] : [],
   };

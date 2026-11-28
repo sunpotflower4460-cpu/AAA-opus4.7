@@ -56,29 +56,29 @@ export function BookReader({ library, book, edition, locale, visible, onBookmark
     } else node.scrollTo?.(0, 0);
   }, [piece.id, piece.body, mode, overview, visible]);
   const number = new Intl.NumberFormat(locale);
+  const title = edition.cover.title || pieces[0].title;
   return (
     <>
-      <div className="ts-intro">
-        <p>{edition.appearance.format === "BK02" ? c.format02 : edition.appearance.format === "BK03" ? c.format03 : c.format01}</p>
-        <h1 dir="auto" lang={edition.cover.title ? "" : locale}>{edition.cover.title || c.untitled}</h1>
+      <div className="ts-view-heading">
+        <h1 dir="auto" lang={title ? "" : locale}>{title || c.untitled}</h1>
+        <button className="ts-primary" type="button" onClick={(event) => openOutput("basic", event.currentTarget)}>{c.basicPdf}</button>
       </div>
       <div className="ts-row">
-        {onArrange && <button type="button" onClick={onArrange}>{c.arrange}</button>}
-        <a href="#ts-book-export">{c.export}</a>
+        {onArrange && <button className="ts-text-action" type="button" onClick={onArrange}>{c.arrange}</button>}
         {edition.appearance.format === "BK03" && <button type="button" onClick={(event) => openOutput("image", event.currentTarget)}>{c.image}</button>}
         {edition.appearance.format === "BK02" && <button aria-pressed={overview} type="button" onClick={() => {
           if (!overview) rememberPosition();
           setOverview(!overview);
         }}>{overview ? c.reading : c.overview}</button>}
       </div>
-      <details>
+      {pieces.length > 1 && <details>
         <summary>{c.toc}</summary>
         <ol className="ts-list">{pieces.map((item, step) => <li key={item.id}>
           <button type="button" aria-current={step === index ? "location" : undefined} onClick={() => { setIndex(step); setOverview(false); }}>
             {number.format(step + 1)} · <span dir="auto" lang={item.title ? "" : locale}>{item.title || c.untitled}</span>
           </button>
         </li>)}</ol>
-      </details>
+      </details>}
       <div className="ts-reader" data-texture={dimTexture ? "reduced" : undefined} data-dark={dark ? "yes" : undefined}>
         {overview ? (
           <div className="ts-fold-overview" dir={edition.appearance.binding === "right" ? "rtl" : "ltr"}>
@@ -94,19 +94,19 @@ export function BookReader({ library, book, edition, locale, visible, onBookmark
           </>
         )}
       </div>
-      <div className="ts-row ts-paging" dir={edition.appearance.binding === "right" ? "rtl" : "ltr"}>
+      {pieces.length > 1 && !overview && <div className="ts-row ts-paging" dir={edition.appearance.binding === "right" ? "rtl" : "ltr"}>
         <button type="button" disabled={index === 0} onClick={() => setIndex(index - 1)}>{c.previousPage}</button>
         <span dir="ltr">{number.format(index + 1)} / {number.format(pieces.length)}</span>
         <button type="button" disabled={index >= pieces.length - 1} onClick={() => setIndex(index + 1)}>{c.nextPage}</button>
-      </div>
-      {!overview && <button type="button" onClick={() => {
-        if (!pane.current) return;
-        const position = captureReadingPosition(pane.current, piece.body, mode);
-        onBookmark({ passageId: piece.id, offset: position.offset, progress: position.progress });
-      }}>{c.bookmark}</button>}
+      </div>}
       <details>
-        <summary>{c.reading}</summary>
+        <summary>{c.readingOptions}</summary>
         <div className="ts-controls">
+          {!overview && <button type="button" onClick={() => {
+            if (!pane.current) return;
+            const position = captureReadingPosition(pane.current, piece.body, mode);
+            onBookmark({ passageId: piece.id, offset: position.offset, progress: position.progress });
+          }}>{c.bookmark}</button>}
           <div role="group" aria-label={c.direction} className="ts-row">
             {(["vertical", "horizontal"] as const).map((direction) => <button type="button" key={direction}
               aria-pressed={mode === direction} onClick={() => {
@@ -119,18 +119,19 @@ export function BookReader({ library, book, edition, locale, visible, onBookmark
           <label><input type="checkbox" checked={dark} onChange={(event) => setDark(event.target.checked)} /> {c.darkReading}</label>
         </div>
       </details>
-      <section className="ts-controls" id="ts-book-export" aria-label={c.export}>
-        <h2>{c.export}</h2>
-        <button type="button" onClick={(event) => openOutput("basic", event.currentTarget)}>{c.basicPdf}</button>
-        <button type="button" onClick={(event) => openOutput("styled", event.currentTarget)}>{c.styledPdf}</button>
-        {edition.appearance.format !== "BK03" && <button type="button" onClick={(event) => openOutput("image", event.currentTarget)}>{c.image}</button>}
-        <CopyTextButton label={c.copyOriginal} text={original} feedback={rescueMessages[locale]} />
-        <details><summary>{c.currentPiece}</summary>
-          {piece.title && <CopyTextButton label={c.copyPieceTitle} text={piece.title} feedback={rescueMessages[locale]} />}
-          <CopyTextButton label={c.copyPieceBody} text={piece.body} feedback={rescueMessages[locale]} />
-        </details>
-        <button type="button" onClick={() => onOriginal(original)}>{c.originalFile}</button>
-      </section>
+      <details>
+        <summary>{c.export}</summary>
+        <div className="ts-controls">
+          <button type="button" onClick={(event) => openOutput("styled", event.currentTarget)}>{c.styledPdf}</button>
+          {edition.appearance.format !== "BK03" && <button type="button" onClick={(event) => openOutput("image", event.currentTarget)}>{c.image}</button>}
+          <CopyTextButton label={c.copyOriginal} text={original} feedback={rescueMessages[locale]} />
+          <details><summary>{c.currentPiece}</summary>
+            {piece.title && <CopyTextButton label={c.copyPieceTitle} text={piece.title} feedback={rescueMessages[locale]} />}
+            <CopyTextButton label={c.copyPieceBody} text={piece.body} feedback={rescueMessages[locale]} />
+          </details>
+          <button type="button" onClick={() => onOriginal(original)}>{c.originalFile}</button>
+        </div>
+      </details>
       {onHistory && <details><summary>{c.history}</summary>{library.editions.filter((item) => item.bookId === book.id && item.id !== book.editionId).reverse().map((item) => (
         <button type="button" key={item.id} onClick={() => onHistory(item.id)}>
           {new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.createdAt))}
