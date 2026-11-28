@@ -60,7 +60,7 @@
 .ts-intro { display: grid; gap: 8px; margin-block: 13px; }
 .ts-intro h1, .ts-view-heading h1 { font: 500 1.875rem/1.4 var(--font-display); overflow-wrap: anywhere; }
 .ts-intro p { max-width: 48ch; color: var(--text-soft); }
-.ts-view-heading, .ts-shelf-section-heading {
+.ts-view-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -135,64 +135,156 @@
 .ts-piece { display: grid; padding-block: 8px; border-top: 1px solid #d9cdb8; }
 .ts-piece-details pre { padding: 13px; }
 .ts-choose-next { justify-self: start; }
-.ts-shelf-intro { gap: 10px; margin-block: 3px 5px; }
+.ts-dialog[data-view="shelf"] .ts-inner { max-width: 31rem; }
+.ts-shelf-intro {
+  gap: 13px;
+  margin-block: 2px 0;
+  padding-block: 8px 0;
+}
+.ts-shelf-intro h1 { line-height: 1.28; letter-spacing: 0.025em; }
 .ts-shelf-create { justify-self: start; }
-.ts-shelf-intro .ts-shelf-create { margin-block-start: 5px; }
+.ts-inner .ts-shelf-intro .ts-shelf-create {
+  background: #34382d;
+  border-color: #34382d;
+  border-radius: 5px 9px 7px 8px;
+  font-size: 0.9375rem;
+}
 .ts-book-title { display: grid; gap: 5px; font-family: var(--font-display); }
-.ts-shelf-section { display: grid; gap: 10px; }
+.ts-shelf-section {
+  display: grid;
+  gap: 13px;
+  padding: 13px clamp(12px, 4vw, 21px) 9px;
+  border: 1px solid #8d785733;
+  border-radius: 8px 12px 9px 10px;
+  background: linear-gradient(160deg, #fffcf454, #e8dbc73b);
+  box-shadow: inset 0 1px 0 #fffaf387;
+}
 .ts-inner .ts-shelf-section h2 {
   color: var(--text-body);
   font: 1rem/1.4 var(--font-display);
+  letter-spacing: 0.04em;
 }
 .ts-inner .ts-cover-card {
   position: relative;
   isolation: isolate;
-  display: grid;
-  place-items: center;
+  display: block;
   min-width: 0;
-  aspect-ratio: 4 / 5;
-  padding: 15px;
-  border-radius: 5px 10px 10px 5px;
-  overflow: hidden;
-  background-color: var(--book-ground);
-  background-image: var(--book-texture, var(--phase32-fibers-card)),
-    linear-gradient(135deg, transparent 38%, rgba(80, 53, 29, 0.065));
-  background-size: cover;
+  aspect-ratio: 3 / 4;
+  padding: 0;
+  border: 0;
+  border-radius: 5px 9px 8px 5px;
+  background: transparent;
   color: var(--book-ink);
-  box-shadow: 2px 2px 0 #fbf7ec, 3px 3px 0 #caba9d, 3px 7px 13px #59452824;
 }
 .ts-cover-card::before {
   content: "";
   position: absolute;
   z-index: -1;
-  inset-block: 0;
-  inset-inline-start: 6%;
-  inline-size: 1px;
-  box-shadow: -3px 0 7px 1px #4d351825;
-  background: #72553342;
+  inset: 7px 0 0 6px;
+  border: 1px solid #b5a68c;
+  border-radius: inherit;
+  background: repeating-linear-gradient(180deg, #faf4e7 0 1px, #e4d7bf 1px 2px);
+  box-shadow: 1px 6px 10px #5945282b;
 }
-.ts-cover-card[data-binding="right"]::before { inset-inline: auto 6%; }
+.ts-cover-board {
+  position: absolute;
+  isolation: isolate;
+  inset: 0 4px 5px 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 10px 10px 10px 17px;
+  border: 1px solid #8d795852;
+  border-radius: inherit;
+  background-color: var(--book-ground);
+  background-image:
+    linear-gradient(123deg, #fff9e626, transparent 42%, #37271913),
+    var(--book-texture, var(--phase32-fibers-card));
+  background-size: cover;
+  box-shadow: inset 0 1px 0 #fffdf580, inset 0 -1px 0 #5e402611;
+}
+.ts-cover-board::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: clamp(9px, 9%, 15px);
+  border-inline-end: 1px solid #49362038;
+  background:
+    repeating-linear-gradient(0deg, #6c573721 0 1px, transparent 1px 3px),
+    linear-gradient(90deg, #7f69463a, #957e5925 70%, #4e3e2b50);
+}
+.ts-cover-card[data-binding="right"]::before { inset-inline: 0 6px; }
+.ts-cover-card[data-binding="right"] .ts-cover-board {
+  inset-inline: 4px 0;
+  padding-inline: 10px 17px;
+  border-radius: 9px 5px 5px 8px;
+}
+.ts-cover-card[data-binding="right"] .ts-cover-board::before {
+  inset-inline: auto 0;
+  border-inline-end: 0;
+  border-inline-start: 1px solid #49362038;
+}
+.ts-inner .ts-cover-card:hover:not(:disabled) .ts-cover-board {
+  border-color: #746045a6;
+}
 .ts-cover-card-title {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
+  max-width: 100%;
   overflow: hidden;
   font: 1.0625rem/1.45 var(--book-brush);
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
-.ts-cover-card[data-cover="CV01"] .ts-cover-card-title {
-  border: 1px solid #8f795e66;
-  background: #fbf8ee92;
-  padding: 0.4em 0.34em;
+.ts-cover-card-title[data-vertical] {
+  display: block;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  white-space: nowrap;
+  max-height: 100%;
+  letter-spacing: 0.12em;
 }
-.ts-cover-card[data-cover="CV04"]::after {
+.ts-cover-card[data-cover="CV01"] .ts-cover-card-title {
+  border: 1px solid #9d866965;
+  background: #fcf8ece0;
+  padding: 0.5em 0.42em;
+  box-shadow: inset 0 0 0 2px #fffdf181, 0 1px 2px #624c3121;
+}
+.ts-cover-card[data-cover="CV04"] .ts-cover-board::after {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: auto 0 17%;
-  block-size: 0.48em;
-  background: #a88650a8;
+  inset: auto 0 13%;
+  block-size: 10%;
+  border-block: 1px solid #a68d5b8c;
+  background: linear-gradient(100deg, #b89a65ac, #d9bd85ce 46%, #ba9757a6);
+}
+.ts-inner .ts-shelf-pdf {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-block-start: 2px;
+  padding-inline: 0 4px;
+  border-width: 1px 0 0;
+  border-color: #8d785738;
+  border-radius: 0;
+  background: transparent;
+  font-size: 0.875rem;
+  text-align: start;
+}
+.ts-shelf-pdf svg { flex: none; width: 1.125em; height: 1.25em; color: #7b6548; }
+.ts-shelf-pdf::after {
+  content: "";
+  flex: none;
+  inline-size: 0.38em;
+  block-size: 0.38em;
+  margin-inline-start: auto;
+  border-block-start: 1px solid #7b6548;
+  border-inline-end: 1px solid #7b6548;
+  rotate: 45deg;
 }
 .ts-sample-navigation { display: grid; gap: 5px; }
 .ts-inner .ts-sample-navigation > button,
@@ -263,13 +355,19 @@
 }
 .ts-output-pagination { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
 .ts-inner .ts-output-pagination button { min-width: 44px; padding: 0 8px; font: 1.375rem/1 var(--font-display); }
-.ts-output-paper { display: grid; justify-items: center; min-width: 0; }
+.ts-output-paper {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  padding: 5px;
+  background: radial-gradient(ellipse at center, #cbbb9e28, transparent 76%);
+}
 .ts-output-paper canvas {
   max-inline-size: min(100%, 26rem);
   max-block-size: min(62vh, 36rem);
   box-shadow: 0 8px 22px #30292220;
 }
-.ts-output-status { color: var(--text-body); }
+.ts-output-status { flex-basis: 100%; color: var(--text-body); font-size: 0.875rem; }
 .ts-output-status:empty { position: absolute; }
 .ts-quiet-copy { color: var(--text-soft); font-size: 0.875rem; }
 .ts-purchase { display: grid; gap: 13px; padding: 21px; background: #fffaf0; border: 1px solid #b8a78c; }

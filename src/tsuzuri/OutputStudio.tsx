@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { dataWriteAllowed } from "../lib/dataEpoch";
 import { freeAppearance } from "./catalog";
 import { hasVerifiedPurchase } from "./entitlements";
 import { offerFile } from "./exportFile";
 import type { BookEdition } from "./model";
-import { bookPdf, imagesZip, pagePng, paintPage, prepareLayout } from "./output";
+import { bookPdf, imagesZip, pagePng, paintPage, prepareLayout, releaseCanvas } from "./output";
 import type { Layout, OutputText, PageSize, Surface } from "./pageLayout";
 import { selectedOriginal } from "./originalText";
 import type { TsuzuriCopy, TsuzuriMessage } from "./messages";
@@ -26,55 +27,100 @@ export function OutputStudio({ request, c, epoch, owned, onPurchase, onBusy }: {
   const [size, setSize] = useState<PageSize>(kind === "image" ? "portrait" : "A5");
   const [direction, setDirection] = useState(edition.appearance.direction);
   const [surface, setSurface] = useState<Surface>(kind === "basic" ? "white" : "paper");
-  const [page, setPage] = useState(0);
-  const [layout, setLayout] = useState<Layout | null>(null);
-  const [status, setStatus] = useState<TsuzuriMessage | null>(null);
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(0);
   const [toc, setToc] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [excerpt, setExcerpt] = useState<string | null>(null);
   const selection = useRef<HTMLTextAreaElement>(null);
   const preview = useRef<HTMLDivElement>(null);
+  const exporting = useRef(false);
+  const cachedFile = useRef<{ layout: Layout; page: number; all: boolean; file: Blob } | null>(null);
   const imageText = pieces[index];
+  const options = useMemo(() => ({
+    appearance: { ...(kind === "basic" ? freeAppearance(edition.appearance) : edition.appearance), direction },
+    text: isPdf ? pieces : [excerpt === null ? imageText : { title: "", body: excerpt }],
+    cover: isPdf ? edition.cover : undefined,
+    size, surface, contents: toc, attempt,
+  }), [edition, kind, direction, isPdf, pieces, excerpt, imageText, size, surface, toc, attempt]);
+  const [prepared, setPrepared] = useState<{ options: typeof options; layout: Layout | null } | null>(null);
+  const [position, setPosition] = useState<{ options: typeof options; page: number } | null>(null);
+  const [painted, setPainted] = useState<{ options: typeof options; page: number; failed: boolean } | null>(null);
+  const [status, setStatus] = useState<{ options: typeof options; message: TsuzuriMessage } | null>(null);
+  const current = prepared?.options === options ? prepared : null;
+  const layout = current?.layout ?? null;
+  const page = position?.options === options ? position.page : 0;
+  const pagePaint = painted?.options === options && painted.page === page ? painted : null;
+  const previewError = current && !layout ? "fontLoad" : pagePaint?.failed ? "previewFailed" : null;
+  const message = previewError ?? (status?.options === options ? status.message : null);
+  const pageReady = Boolean(pagePaint && !pagePaint.failed);
 
   useEffect(() => {
     let stale = false;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLayout(null);
-    setPage(0);
-    setStatus(null);
-    const appearance = { ...(kind === "basic" ? freeAppearance(edition.appearance) : edition.appearance), direction };
-    const text = kind === "image" ? [excerpt === null ? imageText : { title: "", body: excerpt }] : pieces;
-    const cover = kind === "image" ? undefined : edition.cover;
-    void prepareLayout({ text, cover, appearance, size, surface, contents: toc }).then(
-      (value) => { if (!stale) setLayout(value); },
-      () => { if (!stale) setStatus("fontLoad"); },
+    cachedFile.current = null;
+    void prepareLayout(options).then(
+      (layout) => { if (!stale) setPrepared({ options, layout }); },
+      () => { if (!stale) setPrepared({ options, layout: null }); },
     );
     return () => { stale = true; };
-  }, [edition, kind, size, surface, direction, pieces, imageText, excerpt, toc, attempt]);
+  }, [options]);
 
   useEffect(() => {
-    if (layout) preview.current?.replaceChildren(paintPage(layout, page, 880));
-  }, [layout, page]);
+    const paper = preview.current;
+    if (!layout || !paper) return;
+    let canvas: HTMLCanvasElement | undefined;
+    const frame = window.requestAnimationFrame(() => {
+      try {
+        canvas = paintPage(layout, page, 880);
+        paper.replaceChildren(canvas);
+        setPainted({ options, page, failed: false });
+      } catch {
+        setPainted({ options, page, failed: true });
+      }
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      if (canvas) {
+        canvas.remove();
+        releaseCanvas(canvas);
+      }
+    };
+  }, [layout, page, options]);
 
   async function generate(all = false) {
-    if (busy || !layout || (kind !== "basic" && !hasVerifiedPurchase())) return;
+    if (exporting.current || !layout || !pageReady || (kind !== "basic" && !hasVerifiedPurchase())) return;
+    exporting.current = true;
     setBusy(true);
     onBusy(true);
     setStatus(null);
+    setProgress(0);
+
+    function verifyExport() {
+      if (!dataWriteAllowed(epoch)) throw new Error("exportFailed");
+      if (kind !== "basic" && !hasVerifiedPurchase()) throw new Error("purchaseRevoked");
+    }
+    function reportPage(index: number) {
+      verifyExport();
+      setProgress(index + 1);
+    }
+
     try {
-      const file = kind !== "image" ? await bookPdf(layout) : all ? await imagesZip(layout) : await pagePng(layout, page);
-      if (kind !== "basic" && !hasVerifiedPurchase()) {
-        setStatus("purchaseRevoked");
-        return;
-      }
+      verifyExport();
+      const filePage = isPdf || all ? 0 : page;
+      const cached = cachedFile.current;
+      const file = cached?.layout === layout && cached.page === filePage && cached.all === all
+        ? cached.file
+        : isPdf ? await bookPdf(layout, reportPage) : all ? await imagesZip(layout, reportPage) : await pagePng(layout, page);
+      verifyExport();
+      cachedFile.current = { layout, page: filePage, all, file };
       const name = isPdf
         ? (example ? "zanshin-sample.pdf" : "zanshin-book.pdf")
         : all ? "zanshin-pages.zip" : `zanshin-page-${page + 1}.png`;
-      setStatus(await offerFile(file, name, epoch));
-    } catch {
-      setStatus("exportFailed");
+      setStatus({ options, message: await offerFile(file, name, epoch) });
+    } catch (error) {
+      setStatus({ options, message: error instanceof Error && error.message === "purchaseRevoked" ? "purchaseRevoked" : "exportFailed" });
     } finally {
+      exporting.current = false;
       setBusy(false);
       onBusy(false);
     }
@@ -86,19 +132,26 @@ export function OutputStudio({ request, c, epoch, owned, onPurchase, onBusy }: {
         <h1>{isPdf ? (example ? c.samplePdf : c.pdfPreview) : c.outputPreview}</h1>
         {kind !== "basic" && !owned
           ? onPurchase && <button type="button" onClick={onPurchase}>{c.purchaseInfo}</button>
-          : <button className="ts-primary" type="button" disabled={busy || !layout} onClick={() => void generate()}>
+          : <button className="ts-primary" type="button" disabled={busy || !pageReady} onClick={() => void generate()}>
             {isPdf ? c.generate : c.savePageImage}</button>}
+        <span role="status" className="ts-output-status">
+          {busy
+            ? <>{c.generating}{progress > 0 && layout && layout.pages.length > 1 && <span aria-hidden="true"> {progress} / {layout.pages.length}</span>}</>
+            : message ? c[message] : !pageReady ? c.outputLoading : ""}
+        </span>
       </div>
       {kind !== "basic" && !owned && <p>{c.paidPreview}</p>}
       {layout && <div className="ts-output">
         <div className="ts-output-pagebar">
           {isPdf && <span>{size}</span>}
           <div className="ts-row ts-output-pagination">
-            <button type="button" aria-label={c.previousSheet} disabled={busy || page === 0} onClick={() => setPage(page - 1)}>
+            <button type="button" aria-label={c.previousSheet} disabled={busy || page === 0}
+              onClick={() => setPosition({ options, page: page - 1 })}>
               <span aria-hidden="true">‹</span>
             </button>
             <span aria-live="polite"><span className="sr-only">{c.page} </span>{page + 1} / {layout.pages.length}</span>
-            <button type="button" aria-label={c.nextSheet} disabled={busy || page === layout.pages.length - 1} onClick={() => setPage(page + 1)}>
+            <button type="button" aria-label={c.nextSheet} disabled={busy || page === layout.pages.length - 1}
+              onClick={() => setPosition({ options, page: page + 1 })}>
               <span aria-hidden="true">›</span>
             </button>
           </div>
@@ -107,8 +160,7 @@ export function OutputStudio({ request, c, epoch, owned, onPurchase, onBusy }: {
         <details><summary>{c.outputText}</summary><pre dir="auto" lang="">{layout.pages[page].lines.map((line) => line.text).join("\n")}</pre></details>
         {!isPdf && <p>{Math.round(layout.width / Math.max(layout.width, layout.height) * 2048)} × {Math.round(layout.height / Math.max(layout.width, layout.height) * 2048)} px</p>}
       </div>}
-      <span role="status" className="ts-output-status">{busy ? c.generating : status ? c[status] : !layout ? c.outputLoading : ""}</span>
-      {status === "fontLoad" && <button type="button" onClick={() => setAttempt((value) => value + 1)}>{c.retry}</button>}
+      {previewError && <button type="button" onClick={() => setAttempt((value) => value + 1)}>{c.retry}</button>}
       <details className="ts-output-settings">
         <summary>{c.outputSettings}</summary>
         <fieldset className="ts-controls" disabled={busy}>
@@ -138,7 +190,7 @@ export function OutputStudio({ request, c, epoch, owned, onPurchase, onBusy }: {
           {edition.appearance.format === "BK02" && kind === "styled" && <p className="ts-quiet-copy">{c.orderedPdf}</p>}
         </fieldset>
       </details>
-      {owned && kind === "image" && layout && layout.pages.length > 1 && <button type="button" disabled={busy}
+      {owned && kind === "image" && layout && layout.pages.length > 1 && <button type="button" disabled={busy || !pageReady}
         onClick={() => void generate(true)}>{c.saveAllImages}</button>}
     </>
   );

@@ -93,6 +93,8 @@ export default function BookStudio(props: Props) {
   const [status, setStatus] = useState<TsuzuriMessage | null>(null);
   const [nativeWarning, setNativeWarning] = useState(false);
   const [busy, setBusy] = useState(false);
+  const binding = useRef(false);
+  const sendingFile = useRef(false);
   const [confirmErase, setConfirmErase] = useState(false);
   const [purchase, setPurchase] = useState(false);
   const [erasing, setErasing] = useState(false);
@@ -262,8 +264,9 @@ export default function BookStudio(props: Props) {
   }
 
   async function bind(thenExport: boolean) {
-    if (!draft || busy || !draft.passages.length) return;
+    if (!draft || busy || binding.current || !draft.passages.length) return;
     const frozen = draft;
+    binding.current = true;
     setBusy(true);
     setStatus(null);
     try {
@@ -286,6 +289,7 @@ export default function BookStudio(props: Props) {
     } catch (error) {
       setStatus(errorMessage(error, "saveFailed"));
     } finally {
+      binding.current = false;
       setBusy(false);
     }
   }
@@ -311,7 +315,7 @@ export default function BookStudio(props: Props) {
   } : undefined;
 
   function back() {
-    if (busy || erasing) return;
+    if (busy || erasing || binding.current || sendingFile.current) return;
     if (purchase) { setPurchase(false); return; }
     if (view === "output") {
       setView(output?.origin ?? "shelf");
@@ -325,10 +329,17 @@ export default function BookStudio(props: Props) {
   }
 
   async function download(data: string, name: string, type: string) {
+    if (busy || erasing || sendingFile.current) return;
+    sendingFile.current = true;
+    setBusy(true);
+    setStatus(null);
     try {
       setStatus(await offerFile(new Blob([data], { type }), name, epoch));
     } catch {
       setStatus("exportFailed");
+    } finally {
+      sendingFile.current = false;
+      setBusy(false);
     }
   }
 
@@ -444,7 +455,7 @@ export default function BookStudio(props: Props) {
   const samples = library ? SAMPLE_IDS.filter((id) => !library.hiddenSamples.includes(id)) : [];
 
   return (
-    <div className="ts-dialog" role="dialog" aria-modal="true" aria-label={c.shelf} lang={locale} tabIndex={-1} ref={dialog}
+    <div className="ts-dialog" data-view={view} role="dialog" aria-modal="true" aria-label={c.shelf} lang={locale} tabIndex={-1} ref={dialog}
       onKeyDown={(event) => handleModalKeyDown(event, back)}>
       <div className="ts-inner">
         <header className="ts-bar">
@@ -510,14 +521,8 @@ export default function BookStudio(props: Props) {
                 })).catch((error) => setStatus(errorMessage(error, "saveFailed")))}>{c.discardDraft}</button>
               </div>
             ))}
-            {samples.length > 0 && <section className="ts-shelf-section" aria-labelledby="ts-samples-title">
-              <div className="ts-shelf-section-heading">
-                <h2 id="ts-samples-title">{c.samples}</h2>
-                <button className="ts-text-action" type="button" onClick={(event) => {
-                  const { pieces, ...edition } = sampleBook(samples[0], locale, c);
-                  showOutput({ edition, pieces, kind: "basic", index: 0, example: true }, "shelf", event.currentTarget);
-                }}>{c.samplePdf}</button>
-              </div>
+            {samples.length > 0 && <section className="ts-shelf-section ts-shelf-samples" aria-labelledby="ts-samples-title">
+              <h2 id="ts-samples-title">{c.samples}</h2>
               <div className="ts-list ts-shelf">
                 {samples.map((id) => {
                   const { appearance, cover } = sampleBook(id, locale, c);
@@ -525,6 +530,16 @@ export default function BookStudio(props: Props) {
                     onOpen={() => { setStatus(null); setSample(id); setView("sample"); }} />;
                 })}
               </div>
+              <button className="ts-shelf-pdf" type="button" onClick={(event) => {
+                const { pieces, ...edition } = sampleBook(samples[0], locale, c);
+                showOutput({ edition, pieces, kind: "basic", index: 0, example: true }, "shelf", event.currentTarget);
+              }}>
+                <svg viewBox="0 0 20 22" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round"
+                  aria-hidden="true" focusable="false">
+                  <path d="M5 1.8h7l4 4v14.4H5zM12 2v4h4M7.5 10h6m-6 3h6m-6 3h4" />
+                </svg>
+                <span>{c.samplePdf}</span>
+              </button>
             </section>}
             <div className="ts-row ts-shelf-tools">
               <button type="button" onClick={() => setView("everyday")}>{c.everyday}</button>

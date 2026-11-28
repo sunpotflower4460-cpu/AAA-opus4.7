@@ -3,7 +3,7 @@ import UIKit
 import StoreKit
 
 @objc(ZanshinTsuzuriPlugin)
-public final class ZanshinTsuzuriPlugin: CAPPlugin, CAPBridgedPlugin {
+public final class ZanshinTsuzuriPlugin: CAPPlugin, CAPBridgedPlugin, UIAdaptivePresentationControllerDelegate {
     public let identifier = "ZanshinTsuzuriPlugin"
     public let jsName = "ZanshinTsuzuri"
     public let pluginMethods: [CAPPluginMethod] = [
@@ -18,6 +18,7 @@ public final class ZanshinTsuzuriPlugin: CAPPlugin, CAPBridgedPlugin {
     private var updates: Task<Void, Never>?
     @MainActor private var busy = false
     @MainActor private var awaitingApproval = false
+    @MainActor private var sharing: (sheet: UIActivityViewController, call: CAPPluginCall, presented: Bool)?
     private var configured: Bool {
         Bundle.main.object(forInfoDictionaryKey: "ZanshinTsuzuriSalesEnabled") as? Bool == true
     }
@@ -173,10 +174,20 @@ public final class ZanshinTsuzuriPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         let file = cache.appendingPathComponent(path, isDirectory: false)
+        let expectedSize = call.getInt("size")
+        guard let values = try? file.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
+              values.isRegularFile == true, let size = values.fileSize,
+              size > 0 || file.pathExtension == "txt",
+              expectedSize.map({ $0 == size }) ?? true else {
+            call.reject("Incomplete file", "exportFailed")
+            return
+        }
+
         DispatchQueue.main.async { [weak self] in
-            guard FileManager.default.fileExists(atPath: file.path),
-                  let host = self?.bridge?.viewController,
-                  host.presentedViewController == nil else {
+            guard let self = self, self.sharing == nil,
+                  UIApplication.shared.applicationState == .active,
+                  let host = self.bridge?.viewController, host.viewIfLoaded?.window != nil,
+                  host.presentedViewController == nil, !host.isBeingDismissed, !host.isBeingPresented else {
                 call.reject("Cannot share the file", "exportFailed")
                 return
             }
@@ -185,14 +196,48 @@ public final class ZanshinTsuzuriPlugin: CAPPlugin, CAPBridgedPlugin {
             sheet.popoverPresentationController?.sourceRect = CGRect(
                 x: host.view.bounds.midX, y: host.view.bounds.midY, width: 1, height: 1
             )
-            sheet.completionWithItemsHandler = { _, completed, _, error in
-                if error != nil {
-                    call.reject("Sharing failed", "exportFailed")
-                } else {
-                    call.resolve(["completed": completed])
+            self.sharing = (sheet, call, false)
+            sheet.completionWithItemsHandler = { [weak self, weak sheet] _, completed, _, error in
+                DispatchQueue.main.async {
+                    guard let sheet = sheet else { return }
+                    self?.finishSharing(sheet, completed: completed, error: error)
                 }
             }
-            host.present(sheet, animated: true)
+            host.present(sheet, animated: true) { [weak self, weak sheet] in
+                guard let self = self, let sheet = sheet, self.sharing?.sheet === sheet else { return }
+                self.sharing?.presented = true
+            }
+            sheet.presentationController?.delegate = self
+            // UIKit may use a wrapper while presenting the sheet. Only fail an unstarted presentation,
+            // never a sheet in use or a system activity that is still completing.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self, weak sheet, weak host] in
+                guard let self = self, let sheet = sheet, let active = self.sharing,
+                      active.sheet === sheet, !active.presented,
+                      sheet.viewIfLoaded?.window == nil, sheet.presentingViewController == nil,
+                      host?.presentedViewController == nil else { return }
+                self.sharing = nil
+                active.call.reject("Cannot present the share sheet", "exportFailed")
+            }
         }
+    }
+
+    @MainActor
+    private func finishSharing(_ sheet: UIActivityViewController, completed: Bool, error: Error? = nil) {
+        guard let active = sharing, active.sheet === sheet else { return }
+        sharing = nil
+        if let error = error as NSError?,
+           error.domain != NSCocoaErrorDomain || error.code != NSUserCancelledError {
+            NSLog("Zanshin share activity failed (%@, %ld)", error.domain, error.code)
+            active.call.reject("Sharing failed", "exportFailed")
+        } else {
+            active.call.resolve(["completed": completed])
+        }
+    }
+
+    @MainActor
+    public func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+        guard let sheet = presentationController.presentedViewController as? UIActivityViewController else { return }
+        // Give the activity's completion callback priority when UIKit delivers both.
+        DispatchQueue.main.async { [weak self] in self?.finishSharing(sheet, completed: false) }
     }
 }

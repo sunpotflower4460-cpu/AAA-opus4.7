@@ -33,42 +33,46 @@ function font(size: number, brush: string) {
   return `${size}px ${brushFamily(brush, true)}`;
 }
 
-function splitLine(text: string, fits: (line: string) => boolean): string[] {
-  if (text === "") return [""];
-  const parts: string[] = [];
+function* lineParts(text: string, fits: (line: string) => boolean) {
   // Wrapping first at word boundaries keeps ordinary English and URLs intact.
   for (const word of text.matchAll(/[^\s\u3000]+|[\s\u3000]+/gu)) {
     const token = word[0];
-    if (fits(token)) parts.push(token);
-    else for (const segment of graphemeSegments(token)) parts.push(segment.segment);
+    if (fits(token)) yield token;
+    else for (const { segment } of graphemeSegments(token)) yield segment;
   }
-  const lines: string[] = [];
+}
+
+function* splitLine(text: string, fits: (line: string) => boolean) {
+  if (text === "") {
+    yield "";
+    return;
+  }
   let line = "";
-  for (const part of parts) {
+  for (const part of lineParts(text, fits)) {
     if (line && !fits(line + part)) {
-      if (NO_START.test(part)) {
-        const clusters = [...graphemeSegments(line)];
-        const last = clusters[clusters.length - 1];
-        if (last.index > 0 && fits(last.segment + part)) {
-          lines.push(line.slice(0, last.index));
-          line = last.segment + part;
-          continue;
-        }
-      }
       const segments = [...graphemeSegments(line)];
       const last = segments[segments.length - 1];
-      if (last && last.index > 0 && NO_END.test(last.segment) && fits(last.segment + part)) {
-        lines.push(line.slice(0, last.index));
+      if (last && last.index > 0 && (NO_START.test(part) || NO_END.test(last.segment)) && fits(last.segment + part)) {
+        yield line.slice(0, last.index);
         line = last.segment + part;
         continue;
       }
-      lines.push(line);
+      yield line;
       line = "";
     }
     line += part;
   }
-  if (line) lines.push(line);
-  return lines;
+  if (line) yield line;
+}
+
+function graphemeCount(text: string, limit = Infinity) {
+  const segments = graphemeSegments(text);
+  let count = 0;
+  while (!segments.next().done) {
+    count++;
+    if (count > limit) break;
+  }
+  return count;
 }
 
 function firstStrongRtl(text: string) {
@@ -114,8 +118,9 @@ export function layoutPages(
       let start = 0;
       let runIndex = 0;
       const available = inline - MARGIN * 2;
+      const glyphAdvance = size * 1.13;
       const fits = (line: string) => vertical
-        ? [...graphemeSegments(line)].length * size * 1.13 <= available
+        ? graphemeCount(line, available / glyphAdvance) * glyphAdvance <= available
         : context.measureText(line.replace(/\t/g, "    ")).width <= available;
       for (const line of splitLine(originalLine, fits)) {
         if (cursor + advance > block - MARGIN) nextPage(page.cover && text.length === 0);
@@ -131,7 +136,7 @@ export function layoutPages(
           text: line, size, vertical, rtl: isRtl,
           x: vertical ? width - cursor - size : isRtl ? width - MARGIN : MARGIN,
           y: vertical ? MARGIN : cursor + size,
-          advance: vertical ? [...graphemeSegments(line)].length * size * 1.13
+          advance: vertical ? graphemeCount(line) * glyphAdvance
             : context.measureText(line.replace(/\t/g, "    ")).width,
           sideways,
         });
@@ -192,7 +197,7 @@ export function paintText(context: CanvasRenderingContext2D, page: Page, appeara
     for (const run of line.sideways) {
       paintUpright(line.text.slice(offset, run.start));
       const text = line.text.slice(run.start, run.end);
-      const reserved = [...graphemeSegments(text)].length * interval;
+      const reserved = graphemeCount(text) * interval;
       context.save();
       context.translate(center, y - line.size * 0.75 + reserved / 2);
       context.rotate(Math.PI / 2);

@@ -266,7 +266,7 @@
         "tsuzuri.keepLocalEdition"
       ],
       "review": "needs-review",
-      "fingerprint": "a96e94d81036bb0ebde97c326f419ae53f19f8af5d0a3c79e303436a86e7d4be",
+      "fingerprint": "96f341ec875106297f418e092c93794f9bf6b4ef56d200e9b69e748fb30edb81",
       "evidence": null
     },
     {
@@ -299,7 +299,7 @@
         "tsuzuri.aboutTsuzuri"
       ],
       "review": "needs-review",
-      "fingerprint": "9a7ead24b70d8f008762747c1596995aa17bf9ddaf7390a63fca0e30cbe30f43",
+      "fingerprint": "0ca4f160152c5ffe83391f51ed302cd7cb885557f8c8490d1f4d5648fd769f40",
       "evidence": null
     },
     {
@@ -436,6 +436,7 @@
         "tsuzuri.outputSettings",
         "tsuzuri.outputText",
         "tsuzuri.outputLoading",
+        "tsuzuri.previewFailed",
         "tsuzuri.outputFont",
         "tsuzuri.orderedPdf",
         "tsuzuri.page",
@@ -494,7 +495,7 @@
         "tsuzuri.keepBooks"
       ],
       "review": "needs-review",
-      "fingerprint": "7f333f95decb334cf92ef50ef1d955a7decbe960af9c68bd033230e9709eb87a",
+      "fingerprint": "082e61f6499942a5577fcc2db2eb23e892590bd7d035b2b57aa775e56acdc667",
       "evidence": null
     }
   ]

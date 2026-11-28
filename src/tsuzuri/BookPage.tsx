@@ -18,7 +18,10 @@ export function BookCoverButton({ appearance, title, label, lang, onOpen }: {
   return (
     <button className="ts-cover-card" type="button" aria-label={label} style={paperStyle(appearance)}
       data-cover={appearance.cover} data-binding={appearance.binding} onClick={onOpen}>
-      <span className="ts-cover-card-title" dir="auto" lang={lang}>{title}</span>
+      <span className="ts-cover-board">
+        <span className="ts-cover-card-title" dir="auto" lang={lang}
+          data-vertical={lang === "ja" && appearance.direction === "vertical" ? "" : undefined}>{title}</span>
+      </span>
     </button>
   );
 }

@@ -4,17 +4,25 @@ import { layoutPages, paintText, type Layout } from "./pageLayout";
 
 let outputFont: Promise<ArrayBuffer> | undefined;
 const textures = new Map<string, HTMLImageElement>();
+const loadingTextures = new Map<string, Promise<void>>();
 
-async function loadTexture(paper: string) {
+function loadTexture(paper: string) {
   const url = paperTexture(paper);
   if (!url || textures.has(paper)) return;
+  const pending = loadingTextures.get(paper);
+  if (pending) return pending;
   const image = new Image();
-  await new Promise<void>((resolve, reject) => {
+  const loading = new Promise<void>((resolve, reject) => {
     image.onload = () => resolve();
     image.onerror = reject;
     image.src = url;
+  }).then(() => {
+    textures.set(paper, image);
+  }).finally(() => {
+    loadingTextures.delete(paper);
   });
-  textures.set(paper, image);
+  loadingTextures.set(paper, loading);
+  return loading;
 }
 
 function loadOutputFont() {
@@ -37,43 +45,70 @@ function canvas(width: number, height: number) {
   node.width = width;
   node.height = height;
   const context = node.getContext("2d");
-  if (!context) throw new Error("exportFailed");
+  if (!context) {
+    releaseCanvas(node);
+    throw new Error("exportFailed");
+  }
   return { node, context };
+}
+
+export function releaseCanvas(node: HTMLCanvasElement) {
+  node.width = 0;
+  node.height = 0;
+}
+
+function fontSample({ cover, text }: Parameters<typeof layoutPages>[1]) {
+  const characters = new Set<string>();
+  for (const value of Object.values(cover ?? {})) {
+    for (const character of value) characters.add(character);
+  }
+  for (const piece of text) {
+    for (const character of piece.title) characters.add(character);
+    for (const character of piece.body) characters.add(character);
+  }
+  return [...characters].join("") || "残心 Aa";
 }
 
 export async function prepareLayout(options: Parameters<typeof layoutPages>[1]) {
   const { brush } = options.appearance;
-  const sample = [
-    ...Object.values(options.cover ?? {}),
-    ...options.text.flatMap((piece) => [piece.title, piece.body]),
-  ].join("\n");
   const font = brush === "mincho" || !ALL_BRUSHES.some((id) => id === brush)
-    ? loadOutputFont() : document.fonts.load(`14px ${brushFamily(brush, true)}`, sample || "残心 Aa");
+    ? loadOutputFont() : document.fonts.load(`14px ${brushFamily(brush, true)}`, fontSample(options));
   await Promise.all([font, options.surface === "white" ? undefined : loadTexture(options.appearance.paper)]);
-  return layoutPages(canvas(1, 1).context, options);
+  const { node, context } = canvas(1, 1);
+  try {
+    return layoutPages(context, options);
+  } finally {
+    releaseCanvas(node);
+  }
 }
 
 export function paintPage(layout: Layout, index: number, longEdge: number) {
   const { width, height, pages, appearance, surface } = layout;
   const scale = longEdge / Math.max(width, height);
   const { node, context } = canvas(Math.round(width * scale), Math.round(height * scale));
-  context.scale(scale, scale);
-  const paper = PAPERS[paperId(appearance.paper)];
-  context.fillStyle = surface === "white" ? "#ffffff" : paper.ground;
-  context.fillRect(0, 0, width, height);
-  const texture = textures.get(appearance.paper);
-  if (surface !== "white" && texture) {
-    context.save();
-    context.globalAlpha = surface === "light" ? 0.32 : 1;
-    if (index % 2) { context.translate(width, 0); context.scale(-1, 1); }
-    context.drawImage(texture, 0, 0, width, height);
-    context.restore();
+  try {
+    context.scale(scale, scale);
+    const paper = PAPERS[paperId(appearance.paper)];
+    context.fillStyle = surface === "white" ? "#ffffff" : paper.ground;
+    context.fillRect(0, 0, width, height);
+    const texture = textures.get(appearance.paper);
+    if (surface !== "white" && texture) {
+      context.save();
+      context.globalAlpha = surface === "light" ? 0.32 : 1;
+      if (index % 2) { context.translate(width, 0); context.scale(-1, 1); }
+      context.drawImage(texture, 0, 0, width, height);
+      context.restore();
+    }
+    if (pages[index].cover) paintCover(context, layout);
+    context.fillStyle = surface === "white" ? "#241f1b" : paper.ink;
+    if (appearance.ink === "soft") context.globalAlpha = 0.89;
+    paintText(context, pages[index], appearance);
+    if (context.isContextLost?.()) throw new Error("exportFailed");
+    return node;
+  } catch (error) {
+    releaseCanvas(node);
+    throw error;
   }
-  if (pages[index].cover) paintCover(context, layout);
-  context.fillStyle = surface === "white" ? "#241f1b" : paper.ink;
-  if (appearance.ink === "soft") context.globalAlpha = 0.89;
-  paintText(context, pages[index], appearance);
-  return node;
 }
 
 function paintCover(context: CanvasRenderingContext2D, layout: Layout) {
@@ -111,12 +146,11 @@ function paintCover(context: CanvasRenderingContext2D, layout: Layout) {
 async function encodePage(node: HTMLCanvasElement, type: "image/png" | "image/jpeg", quality?: number) {
   try {
     return await new Promise<Blob>((resolve, reject) => node.toBlob((blob) => {
-      if (blob) resolve(blob);
+      if (blob?.size) resolve(blob);
       else reject(new Error("exportFailed"));
     }, type, quality));
   } finally {
-    node.width = 0;
-    node.height = 0;
+    releaseCanvas(node);
   }
 }
 
@@ -124,7 +158,7 @@ export function pagePng(layout: Layout, index: number): Promise<Blob> {
   return encodePage(paintPage(layout, index, 2048), "image/png");
 }
 
-export async function bookPdf(layout: Layout): Promise<Blob> {
+export async function bookPdf(layout: Layout, onPage?: (index: number) => void): Promise<Blob> {
   const [api, fontkit, fontBytes] = await Promise.all([import("pdf-lib"), import("@pdf-lib/fontkit"), loadOutputFont()]);
   const {
     PDFDocument, PDFHexString, PDFName, PDFOperator, PDFOperatorNames, beginText, endText,
@@ -135,9 +169,17 @@ export async function bookPdf(layout: Layout): Promise<Blob> {
   const font = await pdf.embedFont(fontBytes, { subset: true });
   const characters = new Set(font.getCharacterSet());
   for (const [index, pageLayout] of layout.pages.entries()) {
+    onPage?.(index);
     const page = pdf.addPage([layout.width, layout.height]);
-    const raster = await encodePage(paintPage(layout, index, 1540), "image/jpeg", 0.92);
-    const image = await pdf.embedJpg(await raster.arrayBuffer());
+    let raster: Blob;
+    try {
+      raster = await encodePage(paintPage(layout, index, 1540), "image/jpeg", 0.92);
+    } catch {
+      // A smaller raster frees working memory while preserving the PDF page and text layer.
+      raster = await encodePage(paintPage(layout, index, 1100), "image/jpeg", 0.92);
+    }
+    const bytes = await raster.arrayBuffer();
+    const image = raster.type === "image/png" ? await pdf.embedPng(bytes) : await pdf.embedJpg(bytes);
     page.drawImage(image, { x: 0, y: 0, width: layout.width, height: layout.height });
     const fontKey = page.node.newFontDictionary(font.name, font.ref);
     for (const line of pageLayout.lines) {
@@ -165,12 +207,24 @@ export async function bookPdf(layout: Layout): Promise<Blob> {
   return fileBlob(await pdf.save(), "application/pdf");
 }
 
-export async function imagesZip(layout: Layout): Promise<Blob> {
-  const { zipSync } = await import("fflate");
-  const pages: Record<string, [Uint8Array, { level: 0 }]> = {};
-  for (let index = 0; index < layout.pages.length; index++) {
-    const blob = await pagePng(layout, index);
-    pages[`zanshin-page-${String(index + 1).padStart(3, "0")}.png`] = [new Uint8Array(await blob.arrayBuffer()), { level: 0 }];
+export async function imagesZip(layout: Layout, onPage?: (index: number) => void): Promise<Blob> {
+  const { Zip, ZipPassThrough } = await import("fflate");
+  const chunks: BlobPart[] = [];
+  const zip = new Zip((error, chunk) => {
+    if (error) throw error;
+    chunks.push(chunk);
+  });
+  try {
+    for (let index = 0; index < layout.pages.length; index++) {
+      onPage?.(index);
+      const blob = await pagePng(layout, index);
+      const item = new ZipPassThrough(`zanshin-page-${String(index + 1).padStart(3, "0")}.png`);
+      zip.add(item);
+      item.push(new Uint8Array(await blob.arrayBuffer()), true);
+    }
+    zip.end();
+    return new Blob(chunks, { type: "application/zip" });
+  } finally {
+    zip.terminate();
   }
-  return fileBlob(zipSync(pages), "application/zip");
 }

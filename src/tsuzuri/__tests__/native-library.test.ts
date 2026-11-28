@@ -10,11 +10,12 @@ import { offerFile } from "../exportFile";
 import { eraseLibrary, adoptLibraryCandidate, readLibrary, readLibraryRecords, writeLibrary } from "../repository";
 import { eraseNativeBooksAndExports, mirrorLibrary, nativeLibraryCheck } from "../nativeFiles";
 
-const { files, failedWrites, shareFile, beforeWrite } = vi.hoisted(() => ({
+const { files, failedWrites, shareFile, beforeWrite, fileStat } = vi.hoisted(() => ({
   files: new Map<string, string>(),
   failedWrites: new Set<string>(),
   shareFile: vi.fn(),
   beforeWrite: vi.fn<(path: string) => Promise<void> | undefined>(),
+  fileStat: vi.fn<(path: string) => number>(),
 }));
 vi.mock("@capacitor/core", () => ({
   Capacitor: { isNativePlatform: () => true },
@@ -33,6 +34,19 @@ vi.mock("@capacitor/filesystem", () => ({
       if (failedWrites.has(path)) throw new Error("No space");
       files.set(path, data);
     },
+    appendFile: async ({ path, data }: { path: string; data: string }) => {
+      await beforeWrite(path);
+      const previous = files.get(path);
+      if (previous === undefined || failedWrites.has(path)) throw new Error("No space");
+      files.set(path, btoa(atob(previous) + atob(data)));
+    },
+    stat: async ({ path }: { path: string }) => ({ type: "file", size: fileStat(path) }),
+    rename: async ({ from, to }: { from: string; to: string }) => {
+      const bytes = files.get(from);
+      if (bytes === undefined) throw new Error("Missing file");
+      files.set(to, bytes);
+      files.delete(from);
+    },
     deleteFile: async ({ path }: { path: string }) => { files.delete(path); },
     rmdir: async ({ path }: { path: string }) => {
       for (const key of files.keys()) if (key.startsWith(`${path}/`)) files.delete(key);
@@ -49,6 +63,7 @@ beforeEach(async () => {
   failedWrites.clear();
   beforeWrite.mockReset();
   shareFile.mockReset();
+  fileStat.mockReset().mockImplementation((path) => atob(files.get(path) ?? "").length);
   localStorage.clear();
   await eraseLibrary();
 });
@@ -78,6 +93,59 @@ it("records erasure while a native file is still writing and prevents it from op
   }
   expect(await observed).toEqual(new Error("exportFailed"));
   expect(shareFile).not.toHaveBeenCalled();
+  expect(files.size).toBe(0);
+});
+
+it("shares complete multi-chunk bytes and cleans up the native file when the share sheet closes", async () => {
+  const bytes = new Uint8Array(700_019);
+  for (let index = 0; index < bytes.length; index++) bytes[index] = index % 251;
+  const file = new Blob([bytes], { type: "application/pdf" });
+  shareFile.mockImplementation(async ({ path, size }: { path: string; size: number }) => {
+    expect(path).toMatch(/^zanshin-exports\/[0-9a-f]+\/zanshin-book\.pdf$/);
+    expect(size).toBe(bytes.length);
+    expect(files.has(`${path}.partial`)).toBe(false);
+    const shared = atob(files.get(path)!);
+    expect(shared.length === bytes.length && bytes.every((byte, index) => shared.charCodeAt(index) === byte)).toBe(true);
+    return { completed: false };
+  });
+
+  expect(await offerFile(file, "zanshin-book.pdf", null)).toBe("shareClosed");
+  expect(beforeWrite).toHaveBeenCalledTimes(3);
+  expect(files.size).toBe(0);
+  shareFile.mockResolvedValueOnce({ completed: true });
+  expect(await offerFile(file, "zanshin-book.pdf", null)).toBe("shareFinished");
+  expect(shareFile).toHaveBeenCalledTimes(2);
+  expect(files.size).toBe(0);
+});
+
+it("rejects truncated staging and a failed append, then accepts a later export", async () => {
+  const file = new Blob([new Uint8Array(300_001)], { type: "application/pdf" });
+  fileStat.mockReturnValueOnce(19);
+  await expect(offerFile(file, "zanshin-book.pdf", null)).rejects.toThrow("exportFailed");
+  beforeWrite.mockImplementationOnce(() => undefined).mockImplementationOnce(async () => { throw new Error("No space"); });
+  await expect(offerFile(file, "zanshin-book.pdf", null)).rejects.toThrow("No space");
+  expect(shareFile).not.toHaveBeenCalled();
+  expect(files.size).toBe(0);
+
+  shareFile.mockResolvedValueOnce({ completed: true });
+  await expect(offerFile(file, "zanshin-book.pdf", null)).resolves.toBe("shareFinished");
+  expect(shareFile).toHaveBeenCalledTimes(1);
+  expect(files.size).toBe(0);
+});
+
+it("preserves an empty original text export and rejects an empty PDF", async () => {
+  await expect(offerFile(new Blob([], { type: "application/pdf" }), "zanshin-book.pdf", null))
+    .rejects.toThrow("exportFailed");
+  expect(shareFile).not.toHaveBeenCalled();
+
+  shareFile.mockImplementationOnce(async ({ path, size }) => {
+    expect(path).toMatch(/zanshin-draft\.txt$/);
+    expect(size).toBe(0);
+    expect(files.get(path)).toBe("");
+    return { completed: true };
+  });
+  await expect(offerFile(new Blob([], { type: "text/plain" }), "zanshin-draft.txt", null))
+    .resolves.toBe("shareFinished");
   expect(files.size).toBe(0);
 });
 
