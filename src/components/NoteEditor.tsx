@@ -85,7 +85,6 @@ export function NoteEditor({
   const back = backLabel ?? copy.back;
   const titleId = useId();
   const bodyId = useId();
-  const bodyGuideId = useId();
   const titleGuideId = useId();
   const graphemeCount = useMemo(() => countGraphemes(note.title), [note.title]);
   const titleGuide = graphemeCount !== null && graphemeCount > RECOMMENDED_TITLE_LENGTH
@@ -368,8 +367,8 @@ export function NoteEditor({
 
           {/* 題名は単一行の意味のまま、長い題名は折り返して全文を編集できる（R11）。
               改行は入れない（Enter は本文へ移動。IME の変換確定は横取りしない）。 */}
-          <div className="relative">
-            <label htmlFor={titleId} className={note.title === "" ? "zanshin-title-placeholder" : "sr-only"}>
+          <div>
+            <label htmlFor={titleId} className="sr-only">
               {copy.titlePlaceholder}
             </label>
             <textarea
@@ -378,6 +377,7 @@ export function NoteEditor({
               rows={1}
               dir="auto"
               lang=""
+              placeholder={copy.titlePlaceholder}
               value={note.title}
               onChange={(event) => updateTitle(event.currentTarget)}
               onCompositionStart={(event) => { titleBeforeComposition.current = event.currentTarget.value; }}
@@ -399,19 +399,16 @@ export function NoteEditor({
             className="mt-gr-4 h-px w-gr-4 bg-gradient-to-r from-transparent via-gold/22 to-transparent"
           />
 
-          <div className="relative mt-gr-5 flex flex-1 flex-col">
+          <div className="mt-gr-5 flex flex-1 flex-col">
             <label htmlFor={bodyId} className="sr-only">{copy.bodyLabel}</label>
-            {note.body === "" && (
-              <p id={bodyGuideId} className="zanshin-body-placeholder">{copy.bodyPlaceholder}</p>
-            )}
             <textarea
               id={bodyId}
               ref={bodyRef}
               dir="auto"
               lang=""
+              placeholder={copy.bodyPlaceholder}
               value={note.body}
               onChange={handleBody}
-              aria-describedby={note.body === "" ? bodyGuideId : undefined}
               className="writing-textarea jp-writing-surface flex-1"
               style={keyboardOpen ? undefined : { minHeight: "42dvh" }}
             />

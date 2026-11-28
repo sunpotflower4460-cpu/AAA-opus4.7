@@ -1,6 +1,7 @@
 export const ja = {
   shelf: "綴じた本", product: "残心 綴り", bindNote: "このメモを綴じる",
-  back: "戻る", close: "閉じる", loading: "保存内容を確認中", emptyShelf: "まだ綴じた本はありません。",
+  back: "戻る", close: "閉じる", loading: "保存内容を確認中",
+  shelfIntro: "書いたメモを選び、紙と筆あとを決めて、一冊に綴じられます。",
   newBook: "一冊つくる", resumeDraft: "下書きから続ける", discardDraft: "この下書きを破棄",
   draftRescue: "画面にあった冊子の下書き",
   draftSaved: "下書きを保存しました", selectTitle: "言葉を選ぶ", selectHint: "一行から一冊をつくれます。",
@@ -81,7 +82,7 @@ export const ja = {
   purchaseNotFound: "復元できる購入は見つかりませんでした。",
   purchaseRevoked: "購入権利が取り消されました。既存冊子の編集と基本PDFは使えます。",
   purchaseScope: "紙・筆あと・仕立ての適用、複数冊の制作、作品出力を一つの買い切りで。",
-  samples: "見本を見る", sampleLabel: "綴りのために書いた見本文", sampleA: "拾った景色", sampleB: "ある月のことば",
+  samples: "見本の本", sampleLabel: "綴りのために書いた見本文", sampleA: "拾った景色", sampleB: "ある月のことば",
   hideSample: "見本を非表示", tryOwn: "自分の言葉で試す", duplicate: "別の冊子に複製",
   presetSave: "自分の仕立てを保存", presetName: "仕立ての名前", presets: "自分の仕立て", deletePreset: "この仕立てを削除",
   aboutTsuzuri: "基本の一冊を作り、全文を基本PDFで書き出せます。メモと冊子はバックアップファイルに保存し、あとから復元できます。",
@@ -95,7 +96,8 @@ export const ja = {
 
 export const en = {
   shelf: "Bound books", product: "Zanshin Tsuzuri", bindNote: "Bind this note",
-  back: "Back", close: "Close", loading: "Checking saved data", emptyShelf: "Your bound books will appear here.",
+  back: "Back", close: "Close", loading: "Checking saved data",
+  shelfIntro: "Choose notes you’ve written, give them paper and lettering, and bind them into a book.",
   newBook: "Make a book", resumeDraft: "Continue this draft", discardDraft: "Discard this draft",
   draftRescue: "Book draft from this screen",
   draftSaved: "Draft saved", selectTitle: "Choose your words", selectHint: "A single line can become a book.",
@@ -176,7 +178,7 @@ export const en = {
   purchaseNotFound: "No restorable purchase was found.",
   purchaseRevoked: "Purchase rights were revoked. Existing books can still be edited and exported as basic PDFs.",
   purchaseScope: "Use more papers, lettering, and styles, make multiple books, and export your work with one purchase.",
-  samples: "Browse sample books", sampleLabel: "Original text written for these samples", sampleA: "Scenes on the way", sampleB: "Words from a month",
+  samples: "Sample books", sampleLabel: "Original text written for these samples", sampleA: "Scenes on the way", sampleB: "Words from a month",
   hideSample: "Hide sample", tryOwn: "Try with your words", duplicate: "Duplicate as a new book",
   presetSave: "Save my style", presetName: "Style name", presets: "My styles", deletePreset: "Delete this style",
   aboutTsuzuri: "Make a basic book and export its full text as a PDF. Save notes and books to a backup file and restore them later.",

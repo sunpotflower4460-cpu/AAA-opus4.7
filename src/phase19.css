@@ -196,16 +196,6 @@ body::before {
   100% { opacity: 0; transform: scale(1.03); }
 }
 
-/* 空状態は説明ではなく、余白そのものにする。 */
-.zanshin-empty-state {
-  min-height: 48svh;
-  justify-content: center;
-}
-
-.zanshin-empty-state .zanshin-mark {
-  opacity: 0.72;
-}
-
 @media (max-width: 374px) {
   .read-mode-paper {
     min-height: 52svh;

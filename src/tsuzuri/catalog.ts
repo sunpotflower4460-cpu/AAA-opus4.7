@@ -77,3 +77,22 @@ export const PRESET_NAMES = ["preset01", "preset02", "preset03", "preset04", "pr
 export const LETTERING_SAMPLE = { title: "残心 / Zanshin", body: "ゆっくりと、こころに残しておく。\n窓の向こうに、木の影と白い月。\nA quiet thought stays. Café · 123" };
 
 export const SAMPLE_IDS = ["scenes", "month"] as const;
+
+export const SAMPLE_BOOKS = {
+  scenes: {
+    title: "sampleA",
+    preset: "ST03",
+    passages: {
+      ja: ["風がやんだあとも、葉だけが少し揺れていた。", "帰り道のパン屋。今日は灯りがついていた。", "うまく言えないまま、ここに置いておく。", "続きは、また。"],
+      en: ["The wind fell still. Only a few leaves kept moving.", "The bakery on my way home had its lights on today.", "I can’t quite put it into words. I’ll leave it here for now.", "More, another time."],
+    },
+  },
+  month: {
+    title: "sampleB",
+    preset: "ST04",
+    passages: {
+      ja: ["月が細かった。", "雨の午後、椅子を窓際に寄せた。\n遠くで電車の音がして、思い出しかけていたことをもう一度書いた。", "・新しい紙\n・湯気の立つお茶\n・窓を少し開ける", "A corner of the sky.\nまだ言葉にならない。"],
+      en: ["The moon was a sliver.", "I moved the chair to the window on a rainy afternoon.\nA train sounded in the distance, and I wrote down what I had almost remembered.", "• Fresh paper\n• A cup of steaming tea\n• The window ajar", "A corner of the sky.\nまだ言葉にならない。"],
+    },
+  },
+} as const;

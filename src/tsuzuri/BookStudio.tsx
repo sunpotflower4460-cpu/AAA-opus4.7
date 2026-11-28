@@ -7,7 +7,7 @@ import { applyRestoreNotes, makeArchive, planRestore, readArchive, replanRestore
 import { rememberBookDraft } from "./bookRescue";
 import { BookPage } from "./BookPage";
 import { BookReader } from "./BookReader";
-import { SAMPLE_IDS } from "./catalog";
+import { SAMPLE_BOOKS, SAMPLE_IDS } from "./catalog";
 import { ChoosePassages, DraftStudio } from "./DraftStudio";
 import { DraftRescue } from "./DraftRescue";
 import { eraseAllData } from "./erase";
@@ -36,6 +36,7 @@ type Props = {
   epoch: string | null;
   initialNote?: Note;
   onClose: () => void;
+  onCreateNote: () => void;
   onNotesApplied: (notes: Note[]) => void;
   onCheckNotes: () => Note[] | null;
 };
@@ -66,11 +67,11 @@ function RecoveryPreview({ source, untitled }: { source: Library; untitled: stri
 }
 
 export default function BookStudio(props: Props) {
-  const { locale, readingMode } = useI18n();
+  const { copy, locale, readingMode } = useI18n();
   const entitlement = useEntitlement();
   const localized = tsuzuriMessages[locale];
   const c = entitlement.salesAvailable ? localized : { ...localized, paidPreview: localized.previewOnly };
-  const { notes, notesReady, epoch, onClose, initialNote, onNotesApplied, onCheckNotes } = props;
+  const { notes, notesReady, epoch, onClose, onCreateNote, initialNote, onNotesApplied, onCheckNotes } = props;
   const [view, setView] = useState<View>(initialNote ? "draft" : "shelf");
   const [draft, setDraft] = useState<BookDraft | null>(() => initialNote ? blankDraft(readingMode, initialNote) : null);
   const draftRef = useRef(draft);
@@ -95,6 +96,7 @@ export default function BookStudio(props: Props) {
   const [purchase, setPurchase] = useState(false);
   const [erasing, setErasing] = useState(false);
   const owned = entitlement.state === "verified";
+  const canStartBook = notesReady && !restore && !busy;
 
   const applyLibrary = useCallback((value: Library) => {
     latest.current = value;
@@ -218,6 +220,20 @@ export default function BookStudio(props: Props) {
     setStatus(null);
     changeDraft(blankDraft(readingMode, note));
     setView(note ? "draft" : "choose");
+  }
+
+  function startFromNotes() {
+    if (!canStartBook) return;
+    const available = onCheckNotes();
+    if (available === null) {
+      setStatus("notesWait");
+      return;
+    }
+    if (available.length === 0) {
+      onCreateNote();
+      return;
+    }
+    createDraft();
   }
 
   function openBook(id: string, edition?: string) {
@@ -414,14 +430,16 @@ export default function BookStudio(props: Props) {
   const displayStatus = status && c[status];
   const failure = status === "saveFailed" || status === "conflict";
   const readerKey = edition?.id;
+  const samples = library ? SAMPLE_IDS.filter((id) => !library.hiddenSamples.includes(id)) : [];
 
   return (
     <div className="ts-dialog" role="dialog" aria-modal="true" aria-label={c.shelf} lang={locale} tabIndex={-1} ref={dialog}
       onKeyDown={(event) => handleModalKeyDown(event, back)}>
       <div className="ts-inner">
         <header className="ts-bar">
-          <button type="button" onClick={back} disabled={busy || erasing}>{view === "shelf" ? c.close : c.back}</button>
-          <span>{c.shelf}</span>
+          <button className="ts-back" type="button" onClick={back} disabled={busy || erasing}>
+            {view === "shelf" ? copy.back : c.back}
+          </button>
         </header>
         {displayStatus && <p className={failure ? "ts-alert" : "ts-status"} role={failure ? "alert" : "status"}>{displayStatus}</p>}
         {nativeWarning && <div className="ts-alert"><p>{c.nativeBackupFailed}</p><button type="button" onClick={() => {
@@ -454,8 +472,15 @@ export default function BookStudio(props: Props) {
         ) : <>
           {restore && view !== "data" && <button type="button" onClick={() => setView("data")}>{c.resumeRestore}</button>}
           {view === "shelf" && <>
-            <div className="ts-intro"><h1>{c.shelf}</h1>{library.books.length === 0 && <p>{c.emptyShelf}</p>}</div>
-            <div className="ts-list ts-shelf">
+            <div className="ts-intro ts-shelf-intro">
+              <h1>{c.shelf}</h1>
+              <p>{c.shelfIntro}</p>
+              {!notesReady && <p>{c.notesWait}</p>}
+              <button className="ts-primary ts-shelf-create" type="button" disabled={!canStartBook} onClick={startFromNotes}>
+                {notes.length ? c.newBook : copy.newNote}
+              </button>
+            </div>
+            {library.books.length > 0 && <div className="ts-list ts-shelf">
               {library.books.map((item) => {
                 const version = library.editions.find((value) => value.id === item.editionId)!;
                 const passage = editionText(library, version)[0];
@@ -465,9 +490,7 @@ export default function BookStudio(props: Props) {
                   <button type="button" onClick={() => openBook(item.id)}>{c.reading} · <span dir="auto" lang={title ? "" : locale}>{title || c.untitled}</span></button>
                 </div>;
               })}
-            </div>
-            {!notesReady && <p>{c.notesWait}</p>}
-            <button className="ts-primary" type="button" disabled={!notesReady || !notes.length || !!restore} onClick={() => { if (onCheckNotes()?.length) createDraft(); else setStatus("notesWait"); }}>{c.newBook}</button>
+            </div>}
             {library.drafts.map((value) => (
               <div className="ts-row" key={value.id}>
                 <button type="button" onClick={() => { changeDraft(value); setView("draft"); }}>{c.resumeDraft} · {value.cover.title || value.passages[0]?.title || c.untitled}</button>
@@ -476,20 +499,28 @@ export default function BookStudio(props: Props) {
                 })).catch((error) => setStatus(errorMessage(error, "saveFailed")))}>{c.discardDraft}</button>
               </div>
             ))}
-            {SAMPLE_IDS.some((id) => !library.hiddenSamples.includes(id)) && <details>
-              <summary>{c.samples}</summary>
-              <div className="ts-row">{SAMPLE_IDS.filter((id) => !library.hiddenSamples.includes(id)).map((id) => (
-                <button type="button" key={id} onClick={() => { setSample(id); setView("sample"); }}>{id === "scenes" ? c.sampleA : c.sampleB}</button>
-              ))}</div>
-            </details>}
-            <div className="ts-row">
+            {samples.length > 0 && <section className="ts-sample-shelf" aria-labelledby="ts-samples-title">
+              <h2 id="ts-samples-title">{c.samples}</h2>
+              <div className="ts-sample-grid">
+                {samples.map((id) => {
+                  const book = SAMPLE_BOOKS[id];
+                  const title = c[book.title];
+                  return <button className="ts-sample-card" type="button" key={id} aria-label={title}
+                    onClick={() => { setStatus(null); setSample(id); setView("sample"); }}>
+                    <span className="ts-sample-title">{title}</span>
+                    <span className="ts-sample-excerpt">{book.passages[locale][0]}</span>
+                  </button>;
+                })}
+              </div>
+            </section>}
+            <div className="ts-row ts-shelf-tools">
               <button type="button" onClick={() => setView("everyday")}>{c.everyday}</button>
               <button type="button" onClick={() => setView("data")}>{c.backup}</button>
               {openPurchase && <button type="button" onClick={openPurchase}>{c.purchaseInfo}</button>}
             </div>
           </>}
           {view === "sample" && <SampleStudio id={sample} locale={locale} c={c}
-            onTry={() => { if (onCheckNotes()?.length) createDraft(); else setStatus("notesWait"); }}
+            startLabel={notes.length ? c.tryOwn : copy.newNote} canStart={canStartBook} onTry={startFromNotes}
             onHide={() => void commit((current) => ({ ...current, hiddenSamples: [...new Set([...current.hiddenSamples, sample])] }))
               .then(() => setView("shelf")).catch((error) => setStatus(errorMessage(error, "saveFailed")))} />}
           {view === "everyday" && <EverydayStudio c={c} note={notesReady ? notes[0] : undefined}

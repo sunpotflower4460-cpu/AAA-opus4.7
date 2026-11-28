@@ -1337,6 +1337,10 @@ function NotesApp() {
       {bookStudio && <Suspense fallback={<div role="status" className="ts-dialog">{tsuzuriMessages[locale].loading}</div>}>
         <BookStudio notes={notes} notesReady={!loadError && !externalConflict && nativeRecoveryStatus === "idle" && !showGlobalSaveFailure}
           epoch={dataEpoch} initialNote={bookStudio.initialNote} onCheckNotes={checkBookSource} onNotesApplied={applyCleanRemoteNotes}
+          onCreateNote={() => {
+            setBookStudio(null);
+            createNote();
+          }}
           onClose={() => {
             setBookStudio(null);
             window.requestAnimationFrame(() => bookTrigger.current?.focus({ preventScroll: true }));

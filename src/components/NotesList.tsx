@@ -79,7 +79,7 @@ export function NotesList({
     PREMIUM_ENABLED && !isSearching && (visible.length > 1 || monetization.isPremium);
 
   return (
-    <div className="zanshin-home flex flex-1 flex-col gap-gr-5 pt-gr-3 animate-washiFade">
+    <div className="zanshin-home flex flex-1 flex-col gap-gr-5 pt-gr-3 animate-washiFade" data-intro={showIntro ? "" : undefined}>
       <header className="zanshin-home-header relative pt-gr-3">
         {onOpenAbout && (
           <button
@@ -105,7 +105,7 @@ export function NotesList({
         </div>
       </header>
 
-      <div className="mx-auto w-full max-w-[430px] pt-gr-2">
+      <div className="zanshin-home-tools mx-auto w-full max-w-[430px] pt-gr-2">
         <SearchBar value={query} onChange={onQueryChange} />
         <span className="sr-only" role="status" ref={liveResult} />
         <div className="zanshin-list-status mt-gr-3 flex flex-wrap items-center justify-between gap-gr-3 px-gr-1">

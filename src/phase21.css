@@ -162,29 +162,6 @@ body::after {
     inset 0 0 5px rgba(92, 70, 42, 0.04);
 }
 
-/* 空状態も、ただの背景ではなく紙面中央の余白へ。 */
-.zanshin-empty-state {
-  position: relative;
-}
-
-.zanshin-empty-state::before {
-  content: "";
-  position: absolute;
-  inset: 8% 10%;
-  border-radius: 35% 42% 38% 45%;
-  pointer-events: none;
-  background:
-    radial-gradient(circle at 50% 44%, rgba(255, 252, 244, 0.54), transparent 58%),
-    radial-gradient(circle at 50% 56%, rgba(92, 70, 42, 0.035), transparent 64%);
-  filter: blur(2px);
-  opacity: 0.58;
-}
-
-.zanshin-empty-state > * {
-  position: relative;
-  z-index: 1;
-}
-
 /* 小画面では質感を少し抑えて、読みやすさを優先する。 */
 @media (max-width: 430px) {
   body::after {

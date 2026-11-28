@@ -73,6 +73,8 @@ describe("題名の入力", () => {
   it("題名欄は「タイトル（任意）」と名付けられ、題名なしでも本文だけで保存できる", () => {
     expect(title().labels?.[0]?.textContent).toBe(copy.titlePlaceholder);
     expect(copy.titlePlaceholder).toBe("タイトル（任意）");
+    expect(title().placeholder).toBe(copy.titlePlaceholder);
+    expect(body().placeholder).toBe(copy.bodyPlaceholder);
     setValue(body(), "題名なしの一言");
     act(() => vi.advanceTimersByTime(1_000));
     const saved = JSON.parse(storage._store[STORAGE_KEY_FOR_TESTING]) as Note[];

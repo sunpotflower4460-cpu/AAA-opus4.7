@@ -29,6 +29,12 @@
   --text-soft: #6a6055;
   --text-body: #4a423a;
   --text-hint: #766b5e;
+  --zanshin-paper-light:
+    radial-gradient(118% 92% at 17% 10%, rgba(251, 246, 234, 0.78) 0%, transparent 56%),
+    radial-gradient(60% 45% at 22% 28%, rgba(120, 92, 54, 0.014), transparent 70%),
+    radial-gradient(70% 60% at 78% 20%, rgba(120, 92, 54, 0.012), transparent 72%),
+    radial-gradient(80% 55% at 60% 80%, rgba(110, 84, 48, 0.014), transparent 75%),
+    linear-gradient(135deg, rgba(251, 246, 234, 0.4) 0%, rgba(243, 234, 215, 0.10) 48%, rgba(232, 220, 196, 0.14) 100%);
 }
 
 /* ───────── 旧 phase31.css ───────── */
@@ -118,7 +124,7 @@ html[data-brush="tegaki"] {
 .zanshin-note-card__preview,
 .zanshin-app-title-block h1,
 .zanshin-main-copy,
-.zanshin-empty-state .poetic-lines,
+.zanshin-empty-title,
 .zanshin-brush-sample {
   font-family: var(--font-brush) !important;
 }
@@ -244,7 +250,7 @@ html[data-brush="tegaki"] {
 .zanshin-note-card__preview,
 .zanshin-main-copy,
 .zanshin-app-title-block h1,
-.zanshin-empty-state .poetic-lines {
+.zanshin-empty-title {
   color: var(--ink);
   text-shadow: none !important;
 }
@@ -271,7 +277,7 @@ html[data-brush="tegaki"] {
 .zanshin-note-card__preview,
 .zanshin-main-copy,
 .zanshin-app-title-block h1,
-.zanshin-empty-state .poetic-lines {
+.zanshin-empty-title {
   background-image:
     var(--phase33-ink-mottle),
     var(--phase33-ink-fine),
@@ -468,12 +474,8 @@ body::after {
 
 /* ─────────── 3. 背景をさらに静かに ─────────── */
 body {
-  background-image:
-    radial-gradient(118% 92% at 17% 10%, rgba(251, 246, 234, 0.78) 0%, transparent 56%),
-    radial-gradient(60% 45% at 22% 28%, rgba(120, 92, 54, 0.014), transparent 70%),
-    radial-gradient(70% 60% at 78% 20%, rgba(120, 92, 54, 0.012), transparent 72%),
-    radial-gradient(80% 55% at 60% 80%, rgba(110, 84, 48, 0.014), transparent 75%),
-    linear-gradient(135deg, rgba(251, 246, 234, 0.4) 0%, rgba(243, 234, 215, 0.10) 48%, rgba(232, 220, 196, 0.14) 100%) !important;
+  background-image: var(--zanshin-paper-light) !important;
+  background-attachment: scroll !important;
 }
 
 body::before {
@@ -790,19 +792,11 @@ textarea.note-title-input {
   overflow-wrap: anywhere;
 }
 
-.zanshin-title-placeholder,
-.zanshin-body-placeholder {
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  margin: 0;
-  pointer-events: none;
-  color: var(--text-soft, #6a6055);
-  line-height: 1.6;
+.note-title-input::placeholder,
+.writing-textarea::placeholder {
+  font: inherit;
+  letter-spacing: inherit;
 }
-
-.zanshin-title-placeholder { font-size: 1.375rem; }
-.zanshin-body-placeholder { font-size: 1.0625rem; }
 
 /* ───────── 11. キーボード表示中の編集領域（R32）─────────
  * 画面キーボードが開いている間は、日付・題名まわりの上下の余白と装飾を詰め、本文の入力と選択に場所を譲る。

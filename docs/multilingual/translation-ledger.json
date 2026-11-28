@@ -269,7 +269,7 @@
         "tsuzuri.keepLocalEdition"
       ],
       "review": "needs-review",
-      "fingerprint": "096db248a7b4858dd523a01ab0eb3f2668ff690e86c1dbf84000d941bcba93b1",
+      "fingerprint": "951da42447706870157394e54fa0d1d4263a38ba782eea61fca7648ccce34441",
       "evidence": null
     },
     {
@@ -320,7 +320,7 @@
         "tsuzuri.back",
         "tsuzuri.close",
         "tsuzuri.loading",
-        "tsuzuri.emptyShelf",
+        "tsuzuri.shelfIntro",
         "tsuzuri.newBook",
         "tsuzuri.resumeDraft",
         "tsuzuri.discardDraft",
@@ -490,7 +490,7 @@
         "tsuzuri.keepBooks"
       ],
       "review": "needs-review",
-      "fingerprint": "8933e3651e32d3b7dfadbcbed7280b6e6b4767cf8a08084f86f3e8ef21c02b39",
+      "fingerprint": "08e518b328e08ea43b9b88adb5ebdf10d492ef83e7947423ce674bda53b522ef",
       "evidence": null
     }
   ]

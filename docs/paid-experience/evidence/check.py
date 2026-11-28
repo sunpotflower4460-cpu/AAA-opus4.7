@@ -26,7 +26,7 @@ COPY = {
         "back": "戻る", "saved": "一冊を保存しました", "free": "全文の基本PDF", "generate": "ファイルを作成",
         "open": "読む · 無題", "backup": "バックアップと復元", "out": "保存済みデータをJSONに書き出す",
         "file": "バックアップを選ぶ", "import": "確認した内容を追加", "done": "メモと冊子の復元を完了しました。",
-        "sample": "見本を見る", "sample_a": "拾った景色", "overview": "全体を見る",
+        "sample": "見本の本", "sample_a": "拾った景色", "overview": "全体を見る",
         "everyday": "ふだんの紙と筆あと", "compare": "紙肌を同じ色で比較",
         "styles": "仕立て", "style": "詩の連なり", "basic": "日々の基本",
         "dark": "暗色で読む", "texture": "紙肌を弱める", "lettering": "筆あと",
@@ -39,7 +39,7 @@ COPY = {
         "back": "Back", "saved": "Book saved", "free": "Basic PDF with full text", "generate": "Create file",
         "open": "Read · Untitled", "backup": "Backup and restore", "out": "Export saved data as JSON",
         "file": "Choose a backup", "import": "Add the reviewed content", "done": "Notes and books were restored.",
-        "sample": "Browse sample books", "sample_a": "Scenes on the way", "overview": "See all panels",
+        "sample": "Sample books", "sample_a": "Scenes on the way", "overview": "See all panels",
         "everyday": "Everyday paper and lettering", "compare": "Compare texture in one color",
         "styles": "Style", "style": "A string of poems", "basic": "Everyday basics",
         "dark": "Read on a dark background", "texture": "Reduce paper texture", "lettering": "Lettering",
@@ -102,7 +102,7 @@ def run_ui(browser, url, out, locale):
 
     click(page, copy, "back")
     click(page, copy, "back")
-    click(page, copy, "sample", role="button") if page.get_by_role("button", name=copy["sample"], exact=True).count() else page.get_by_text(copy["sample"], exact=True).click()
+    expect(page.get_by_role("heading", name=copy["sample"], exact=True)).to_be_visible()
     click(page, copy, "sample_a")
     click(page, copy, "overview")
     expect(page.locator(".ts-fold-overview button")).to_have_count(4)

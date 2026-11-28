@@ -380,6 +380,34 @@
   }
 }
 
+@media (max-height: 800px) {
+  .zanshin-home[data-intro] {
+    gap: 13px;
+  }
+
+  .zanshin-home[data-intro],
+  .zanshin-home[data-intro] .zanshin-home-header {
+    padding-top: 0;
+  }
+
+  .zanshin-home[data-intro] .zanshin-home-header::after {
+    margin-top: 10px;
+  }
+
+  .zanshin-home[data-intro] .zanshin-paper-slip {
+    padding-block: 12px !important;
+  }
+
+  .zanshin-home[data-intro] .zanshin-home-tools {
+    padding-top: 4px;
+  }
+
+  .zanshin-home[data-intro] .zanshin-list-status {
+    margin-top: 8px;
+    row-gap: 5px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .zanshin-note-card,
   .zanshin-compose-button,
