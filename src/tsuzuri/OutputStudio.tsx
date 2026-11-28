@@ -94,6 +94,40 @@ export function OutputStudio({ request, c, epoch, owned, onPurchase, onBusy }: {
   }
 
   useEffect(() => {
+    const viewport = window.visualViewport;
+    const dialog = preview.current?.closest<HTMLElement>(".ts-dialog");
+    if (!isPdf || !viewport || !dialog) return;
+
+    let frame = 0;
+    const revealInput = () => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(() => {
+        const input = document.activeElement;
+        const focused = (input instanceof HTMLTextAreaElement || input instanceof HTMLInputElement) && dialog.contains(input);
+        const visibleBottom = viewport.offsetTop + viewport.height;
+        if (!focused || window.innerHeight - viewport.height <= 120) {
+          dialog.style.removeProperty("--ts-keyboard-bottom");
+          return;
+        }
+        dialog.style.setProperty("--ts-keyboard-bottom", `${Math.max(0, window.innerHeight - visibleBottom)}px`);
+        const overlap = input.getBoundingClientRect().bottom - visibleBottom + 13;
+        if (overlap > 0) dialog.scrollTop += overlap;
+      });
+    };
+
+    viewport.addEventListener("resize", revealInput);
+    dialog.addEventListener("focusin", revealInput);
+    dialog.addEventListener("focusout", revealInput);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      viewport.removeEventListener("resize", revealInput);
+      dialog.removeEventListener("focusin", revealInput);
+      dialog.removeEventListener("focusout", revealInput);
+      dialog.style.removeProperty("--ts-keyboard-bottom");
+    };
+  }, [isPdf]);
+
+  useEffect(() => {
     let stale = false;
     cachedFile.current = null;
     const timer = window.setTimeout(() => {
@@ -185,6 +219,12 @@ export function OutputStudio({ request, c, epoch, owned, onPurchase, onBusy }: {
       <details className="ts-output-settings">
         <summary><span>{isPdf ? c.pdfSettings : c.outputSettings}</span>{isPdf && <span className="ts-output-size">{size}</span>}</summary>
         <fieldset className="ts-controls ts-output-fields" disabled={busy}>
+          {isPdf && <label className="ts-output-cover-title">{c.pdfCoverTitle}
+            <textarea dir="auto" lang="" rows={1} value={coverTitle} onChange={(event) => {
+              setCoverTitle(preserveUneditedText(coverTitle, event.target.value));
+              showSection("cover");
+            }} />
+          </label>}
           <label>{c.direction}<select aria-label={c.direction} value={direction} onChange={(event) => setDirection(event.target.value as typeof direction)}>
             <option value="horizontal">{c.horizontal}</option><option value="vertical">{c.vertical}</option>
           </select></label>
@@ -213,12 +253,6 @@ export function OutputStudio({ request, c, epoch, owned, onPurchase, onBusy }: {
             <label>{c.pdfLineSpacing}<select value={typesetting.lineSpacing} onChange={(event) => updateTypesetting({ lineSpacing: Number(event.target.value) })}>
               {LINE_SPACINGS.map((spacing) => <option key={spacing} value={spacing}>{spacing} ×</option>)}
             </select></label>
-            <label className="ts-output-cover-title">{c.pdfCoverTitle}
-              <textarea dir="auto" lang="" rows={1} value={coverTitle} onChange={(event) => {
-                setCoverTitle(preserveUneditedText(coverTitle, event.target.value));
-                showSection("cover");
-              }} />
-            </label>
             <div className="ts-output-toggles">
               <label><input type="checkbox" checked={typesetting.contents}
                 onChange={(event) => updateTypesetting({ contents: event.target.checked }, event.target.checked ? "contents" : "body")} /> {c.toc}</label>

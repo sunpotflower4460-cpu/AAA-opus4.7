@@ -417,6 +417,7 @@
 .ts-fold-overview button span:last-child { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
 .ts-paging { justify-content: space-between; }
 .ts-dialog[data-view="output"] .ts-inner { max-width: 34rem; gap: 13px; }
+.ts-dialog[data-view="output"] { inset-block-end: var(--ts-keyboard-bottom, 0px); }
 .ts-output-heading { padding-block: 3px; }
 .ts-output-heading h1 { font-size: 1.55rem; }
 .ts-output-settings {
