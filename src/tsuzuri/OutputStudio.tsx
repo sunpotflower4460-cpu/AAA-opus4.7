@@ -112,6 +112,7 @@ export function OutputStudio({ request, c, epoch, owned, onPurchase, onBusy }: {
 
     let frame = 0;
     let fullHeight = window.innerHeight;
+    let scrollBeforeKeyboard: number | undefined;
     const bar = dialog.querySelector(".ts-bar");
     const revealInput = () => {
       window.cancelAnimationFrame(frame);
@@ -120,6 +121,7 @@ export function OutputStudio({ request, c, epoch, owned, onPurchase, onBusy }: {
         const focused = (input instanceof HTMLTextAreaElement || (input instanceof HTMLInputElement && input.type === "text")) && dialog.contains(input);
         const editingNumber = focused && input instanceof HTMLInputElement && Boolean(input.closest(".ts-pdf-value"));
         const numberKeyboard = editingNumber && viewport.scale === 1 && fullHeight - viewport.height > 120;
+        if (numberKeyboard) scrollBeforeKeyboard ??= dialog.scrollTop;
         dialog.toggleAttribute("data-pdf-number-editing", editingNumber);
         dialog.toggleAttribute("data-pdf-number-keyboard", numberKeyboard);
 
@@ -139,7 +141,13 @@ export function OutputStudio({ request, c, epoch, owned, onPurchase, onBusy }: {
           return;
         }
 
-        if (!focused && viewport.offsetTop === 0 && viewport.scale === 1) fullHeight = window.innerHeight;
+        if (viewport.offsetTop === 0 && viewport.scale === 1) {
+          if (scrollBeforeKeyboard !== undefined && fullHeight - viewport.height <= 120) {
+            dialog.scrollTop = scrollBeforeKeyboard;
+            scrollBeforeKeyboard = undefined;
+          }
+          if (!focused && scrollBeforeKeyboard === undefined) fullHeight = window.innerHeight;
+        }
         const visibleBottom = viewport.offsetTop + viewport.height;
         if (!focused || window.innerHeight - viewport.height <= 120) {
           dialog.style.removeProperty("--ts-keyboard-bottom");
