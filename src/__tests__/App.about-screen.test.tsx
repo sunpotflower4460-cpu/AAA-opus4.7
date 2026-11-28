@@ -88,7 +88,8 @@ describe("このアプリについて", () => {
     // 「第三者SDKは一切ない」とは書かない（Capacitor を使っている）。広告・分析・追跡は使わないと正確に伝える。
     expect(text).toContain("Capacitor");
     expect(text).not.toMatch(/第三者.*(SDK|ＳＤＫ).*(ない|なし|一切)/);
-    // 問い合わせはGitHub Issues。公開URLが未確定の間、仮のページURLを導線にしない。
+    const policyLink = find(container, copy.aboutPrivacyLink) as HTMLAnchorElement;
+    expect(container.querySelector(policyLink.hash)?.textContent).toBe(copy.aboutPrivacyTitle);
     const link = find(container, copy.aboutSupportLink) as HTMLAnchorElement;
     expect(link.href).toContain("github.com");
     expect(link.rel).toContain("noopener");

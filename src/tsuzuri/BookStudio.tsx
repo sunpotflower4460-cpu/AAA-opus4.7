@@ -67,7 +67,9 @@ function RecoveryPreview({ source, untitled }: { source: Library; untitled: stri
 
 export default function BookStudio(props: Props) {
   const { locale, readingMode } = useI18n();
-  const c = tsuzuriMessages[locale];
+  const entitlement = useEntitlement();
+  const localized = tsuzuriMessages[locale];
+  const c = entitlement.salesAvailable ? localized : { ...localized, paidPreview: localized.previewOnly };
   const { notes, notesReady, epoch, onClose, initialNote, onNotesApplied, onCheckNotes } = props;
   const [view, setView] = useState<View>(initialNote ? "draft" : "shelf");
   const [draft, setDraft] = useState<BookDraft | null>(() => initialNote ? blankDraft(readingMode, initialNote) : null);
@@ -92,7 +94,6 @@ export default function BookStudio(props: Props) {
   const [confirmErase, setConfirmErase] = useState(false);
   const [purchase, setPurchase] = useState(false);
   const [erasing, setErasing] = useState(false);
-  const entitlement = useEntitlement();
   const owned = entitlement.state === "verified";
 
   const applyLibrary = useCallback((value: Library) => {
@@ -278,13 +279,13 @@ export default function BookStudio(props: Props) {
     else setView(destination);
   }
 
-  function openPurchase() {
+  const openPurchase = entitlement.salesAvailable ? () => {
     if (!notesReady || restore || recovery || status === "saveFailed" || status === "conflict") {
       setStatus("recoveryUnavailable");
       return;
     }
     setPurchase(true);
-  }
+  } : undefined;
 
   function back() {
     if (busy || erasing) return;
@@ -484,10 +485,10 @@ export default function BookStudio(props: Props) {
             <div className="ts-row">
               <button type="button" onClick={() => setView("everyday")}>{c.everyday}</button>
               <button type="button" onClick={() => setView("data")}>{c.backup}</button>
-              <button type="button" onClick={openPurchase}>{c.purchaseInfo}</button>
+              {openPurchase && <button type="button" onClick={openPurchase}>{c.purchaseInfo}</button>}
             </div>
           </>}
-          {view === "sample" && <SampleStudio id={sample} locale={locale}
+          {view === "sample" && <SampleStudio id={sample} locale={locale} c={c}
             onTry={() => { if (onCheckNotes()?.length) createDraft(); else setStatus("notesWait"); }}
             onHide={() => void commit((current) => ({ ...current, hiddenSamples: [...new Set([...current.hiddenSamples, sample])] }))
               .then(() => setView("shelf")).catch((error) => setStatus(errorMessage(error, "saveFailed")))} />}
@@ -507,7 +508,7 @@ export default function BookStudio(props: Props) {
               onDeletePreset={(id) => void commit((current) => ({
                 ...current, presets: current.presets.filter((preset) => preset.id !== id),
               })).catch((error) => setStatus(errorMessage(error, "saveFailed")))} />}
-            {limit && <button type="button" onClick={openPurchase}>{c.purchaseInfo}</button>}
+            {limit && openPurchase && <button type="button" onClick={openPurchase}>{c.purchaseInfo}</button>}
           </DraftStudio></fieldset>}
           {(view === "read" || view === "output") && book && edition && <div className="ts-reader-holder" hidden={view !== "read"}><BookReader library={library} book={book} edition={edition} key={readerKey} locale={locale} visible={view === "read"}
             onArrange={edition.id === book.editionId ? () => {
@@ -524,7 +525,7 @@ export default function BookStudio(props: Props) {
             onBookmark={(bookmark) => void commit((current) => ({ ...current, books: current.books.map((item) =>
               item.id === book.id ? { ...item, bookmark } : item) })).then(() => setStatus("bookmarked")).catch((error) => setStatus(errorMessage(error, "saveFailed")))}
             onOutput={openOutput} onOriginal={(text) => void download(text, "zanshin-book.txt", "text/plain;charset=utf-8")} /></div>}
-          {view === "output" && request && <OutputStudio request={request} locale={locale} epoch={epoch} owned={owned} onPurchase={openPurchase} onBusy={setBusy} />}
+          {view === "output" && request && <OutputStudio request={request} c={c} epoch={epoch} owned={owned} onPurchase={openPurchase} onBusy={setBusy} />}
           {view === "data" && <>
             <div className="ts-intro"><h1>{c.backup}</h1><p>{c.backupNotice}</p></div>
             {!notesReady && <p>{c.notesWait}</p>}
@@ -558,7 +559,7 @@ export default function BookStudio(props: Props) {
             </details>
           </>}
         </>}
-        {purchase && <PurchasePanel c={c} onClose={() => setPurchase(false)} onResult={setStatus} />}
+        {purchase && openPurchase && <PurchasePanel c={c} onClose={() => setPurchase(false)} onResult={setStatus} />}
       </div>
     </div>
   );

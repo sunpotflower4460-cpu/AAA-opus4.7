@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -42,6 +43,7 @@ COPY = {
         "quota": "There isn’t enough space", "empty": "This version contains no notes.",
     },
 }
+CLIPBOARD_MODIFIER = "Meta" if sys.platform == "darwin" else "Control"
 
 
 def make_note(case_id, **overrides):
@@ -73,7 +75,7 @@ def clipboard_text(page, browser):
       field.focus({preventScroll: true});
     }""")
     field = page.locator("#test-clipboard")
-    page.keyboard.press("Control+v")
+    page.keyboard.press(f"{CLIPBOARD_MODIFIER}+v")
     pasted = field.input_value()
     field.evaluate("el => el.remove()")
     return pasted
@@ -81,7 +83,7 @@ def clipboard_text(page, browser):
 
 def copy_selection(page, browser):
     if browser.browser_type.name == "chromium":
-        page.keyboard.press("Control+c")
+        page.keyboard.press(f"{CLIPBOARD_MODIFIER}+c")
         return
     # Headless WPE doesn't bind Ctrl+C to copying a document selection.
     page.evaluate("""() => {

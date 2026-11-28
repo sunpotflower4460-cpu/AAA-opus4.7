@@ -18,6 +18,18 @@ describe("Tsuzuri purchase boundary", () => {
     calls.addListener.mockResolvedValue({ remove: async () => {} });
   });
 
+  it("does not request products or start transactions when sales are disabled", async () => {
+    const { refreshEntitlement, loadProduct, transact } = await import("../entitlements");
+    calls.entitlement.mockResolvedValue({ state: "unavailable" });
+    await refreshEntitlement();
+    await loadProduct();
+    expect(await transact("purchasing")).toBeNull();
+    expect(await transact("restoring")).toBeNull();
+    expect(calls.product).not.toHaveBeenCalled();
+    expect(calls.purchase).not.toHaveBeenCalled();
+    expect(calls.restore).not.toHaveBeenCalled();
+  });
+
   it("keeps transaction approval, cancellation, network failures and verified revocation distinct", async () => {
     const { refreshEntitlement, hasVerifiedPurchase, loadProduct, transact } = await import("../entitlements");
     let inform = (_value: { state: string }) => {};

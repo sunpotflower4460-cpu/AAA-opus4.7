@@ -1,8 +1,8 @@
 # App Store Submission Checklist
 
-## 現在の初版方針（2026-11-26）
+## 初版 1.0 の方針（2026-11-28）
 
-初版はiPhone / portrait、日本語UI、無料・広告なし・Premiumなし・StoreKitなし・アカウントなし・クラウド同期なしです。[featureFlags.ts](../src/lib/featureFlags.ts) と実配信ビルドを照合してください。
+初版は iPhone・縦向き、日本語と英語、無料です。メモと「綴り」の基本一冊、基本PDF、JSONバックアップ・復元を提供します。旧Premiumと「綴り」の販売は無効です。[掲載メタデータ・審査メモ](app-store-submission-pack.md)
 
 品質改善の全37項目と証拠の記録は [store-release-polish/ACCEPTANCE.md](store-release-polish/ACCEPTANCE.md)、作業順は [IMPLEMENTATION.md](store-release-polish/IMPLEMENTATION.md) を使います。本書のチェック欄は、実際に確認した環境・コミットとともに更新します。設計済み・コード実装済み・実機確認済みを区別します。
 
@@ -19,6 +19,8 @@
 - [ ] 年齢制限設定
 - [ ] 価格設定
 - [ ] 配信国設定
+- [ ] 著作権者・審査連絡先・サポート窓口を確認
+- [ ] App Store Connect の DSA 申告・必要な連絡先の確認
 
 ## Build
 
@@ -45,7 +47,8 @@
 - [ ] 日付印
 - [ ] 保存アニメーション
 - [ ] 全37項目の状態・証拠・未確認条件を記録
-- [ ] 初版で広告・Premium・モック購入/復元導線が表示されない
+- [ ] 基本の一冊を作成し、基本PDFとJSONバックアップを端末の共有画面で確認
+- [ ] 初版で広告・旧Premium・「綴り」の購入/購入復元導線が表示されない
 
 ## StoreKit / Premium（将来、明示的に採用した時のみ）
 
@@ -95,7 +98,7 @@
 - [ ] サポートURL
 - [ ] プライバシーポリシーURL
 - [ ] Review Notes
-- [ ] 日本語UIと対応言語の申告が一致する
+- [ ] 日英UIと対応言語の申告が一致する
 - [ ] Capacitor使用を踏まえ、「第三者SDKなし」と断言しない
 - [ ] 実際に管理する問い合わせ窓口を確認。架空の連絡先を入れない
 - [ ] 最終TestFlightビルドに一致する画面からスクリーンショットを作る
@@ -110,6 +113,6 @@
 
 ## 公式要件の確認記録
 
-2026-11-26確認時点では、2026-04-28以降のアップロードにXcode 26以降・iOS 26 SDK以降が必要です。これは提出用SDKの条件であり、最低対応OSをiOS 26へ変更する指示ではありません。提出直前に [Apple公式要件](https://developer.apple.com/news/upcoming-requirements/?id=04282026a) を再確認してください。
+2026-11-28 の確認では、アップロードには Xcode 26 以降と iOS 26 SDK 以降が必要です。アプリの最低対応OSは iOS 14.0 です。iPhone 用掲載画像は Dynamic Island 中モデルの寸法を含めます。[Apple の SDK 要件](https://developer.apple.com/news/upcoming-requirements/?id=04282026a) · [掲載画像の仕様](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/)
 
 プライバシー導線は [App Review Guidelines 5.1.1(i)](https://developer.apple.com/app-store/review/guidelines/#privacy) を参照し、App Store ConnectのURLとアプリ内の入口の両方を確認します。

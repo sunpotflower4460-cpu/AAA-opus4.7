@@ -11,11 +11,9 @@ Phase 42までのWebアプリ・Capacitor iOS・端末内の保存保護に加�
 
 検証結果と残件は [ML01〜ML44](docs/multilingual/ACCEPTANCE.md)、実機と掲載の手順は [日英版の引継ぎ](docs/multilingual/HANDOFF.md) に記録しています。母語話者校閲、iPhone、VoiceOver、署名候補と公開 URL の確認が残っています。[ストア品質改善の設計](docs/store-release-polish/README.md) は、保存保護・画面品質・R項目の基盤です。
 
-現在の無料初版・日英対応の範囲は **iPhone / portrait、無料・広告なし・Premiumなし・アカウントなし・クラウド同期なし** を維持します。日英が完成した版で対応言語の宣言・情報ページ・掲載物を揃えます。古いPhase文書は当時の記録として参照し、日英対応の作業で課金・広告を追加しないでください。
+App Store 初版は **iPhone・縦向き・日英対応の無料版** です。メモの作成・読み返しに加え、「綴り」の基本一冊、基本PDF、原文の取り出し、JSONバックアップと復元を含みます。
 
-**後続の有料拡張「残心 綴り」の設計も収録しました。** [有料体験の設計・実装指示](docs/paid-experience/README.md) に、紙8種・追加筆あと4候補・綴じ方3形式・仕立て6種・装丁6種、無料一冊、原文保護、作品出力、P0〜P6、AC01〜AC26をまとめています。実装担当へは [「綴り」のキックオフプロンプト](docs/paid-experience/KICKOFF.md) を渡してください。
-
-「綴り」は設計段階です。今回の文書追加で機能フラグ・製品コード・購入商品・公開版は変更していません。実装依頼を受けた段階でこの文書群を使い、日英の基盤と保存保護を引き継いで完成させます。全データの一般バックアップ・復元と作品出力は「綴り」の工程で追加する範囲です。旧広告削除Premiumのモックを商品として有効化しません。
+「綴り」の制作・出力・復元と、将来用の StoreKit ブリッジは PR #53 で統合されました。初版の販売は `ZanshinTsuzuriSalesEnabled=false` で無効です。実装と検証記録は [「綴り」の受入条件](docs/paid-experience/ACCEPTANCE.md) にあります。
 
 ---
 
@@ -172,8 +170,8 @@ npm run preview
 
 - Phase 7 では広告 SDK や StoreKit の本番実装ではなく、広告位置確認用の `AdSlot` と購入状態のモック層を追加しています。
 - 現在は [featureFlags.ts](src/lib/featureFlags.ts) の `APP_STORE_INITIAL_RELEASE=true`、`ADS_ENABLED=false`、`PREMIUM_ENABLED=false` により、初版の広告・課金導線を無効化しています。
-- **初版公開のためにStoreKitや広告SDKを導入する必要はありません。** 公開ビルドにモックの購入・復元操作が出ないことを確認します。
-- 新しい収益化の設計は [「残心 綴り」](docs/paid-experience/README.md) です。買い切りの紙・筆・綴じる体験を扱い、現在は設計の収録段階です。
+- 初版で確認するのは、広告、旧Premiumモック、「綴り」の購入・購入復元の導線が表示されないことです。
+- 将来の買い切り販売の設計と検証要件は [「残心 綴り」](docs/paid-experience/README.md) にあります。
 - [Phase 7の設計](docs/monetization-phase-7.md)、[旧StoreKit計画](docs/storekit-production-plan.md)、[monetization checklist](docs/app-store-monetization-checklist.md) は広告削除を検討していた時点の参考資料です。旧商品ID・広告方針・Review Notesを「綴り」へ流用しないでください。
 
 ---
@@ -216,8 +214,8 @@ npm run preview
 
 ## App Store 提出
 
-**提出内容・手順・残タスクは [docs/app-store-submission-pack.md](docs/app-store-submission-pack.md) に集約しています。**
-スクリーンショットは `store/screenshots/` にあります。書いた言葉の字体は「筆あと」（明朝・筆・墨・手書き）から選べます。初回リリースは無料・広告なし・課金なし・外部SDKなしです。
+**初版の掲載文と審査メモは [App Store 提出資料](docs/app-store-submission-pack.md) にあります。**
+最終ビルドの確認項目は [提出チェックリスト](docs/app-store-submission-checklist.md) を参照してください。
 
 ## （旧）App Store申請前 TODO（初回リリースでは広告・課金は対象外）
 

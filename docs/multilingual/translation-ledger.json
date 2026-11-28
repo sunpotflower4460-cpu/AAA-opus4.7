@@ -214,7 +214,7 @@
         "aboutVersionDev"
       ],
       "review": "needs-review",
-      "fingerprint": "a2f28c4a8642f0436ec2659cd4a0abc80127f4fe05923dc6e64b4da601cbb825",
+      "fingerprint": "3ce07062c23d386f4cc5acb339fd2ae37ad7e4f11cd2bc85f104bbed5622373e",
       "evidence": null,
       "sources": [
         "public/privacy.html",
@@ -269,7 +269,7 @@
         "tsuzuri.keepLocalEdition"
       ],
       "review": "needs-review",
-      "fingerprint": "ede38cece6cf76946e025f366b632f46eb0301e3fa161624cb12d3e6d508ba26",
+      "fingerprint": "096db248a7b4858dd523a01ab0eb3f2668ff690e86c1dbf84000d941bcba93b1",
       "evidence": null
     },
     {
@@ -283,6 +283,7 @@
       "messages": [
         "tsuzuri.freeLimit",
         "tsuzuri.paidPreview",
+        "tsuzuri.previewOnly",
         "tsuzuri.purchaseInfo",
         "tsuzuri.purchase",
         "tsuzuri.restorePurchase",
@@ -301,7 +302,7 @@
         "tsuzuri.aboutTsuzuri"
       ],
       "review": "needs-review",
-      "fingerprint": "083cfe39e9cee6f2204f29327e24af92b0aa97a7adb2ee9d1f8e0f0c6b100d6f",
+      "fingerprint": "5152766efc0e0158d9ba254a830aff7b298db05993736f67b0ca278db175fda4",
       "evidence": null
     },
     {
@@ -489,7 +490,7 @@
         "tsuzuri.keepBooks"
       ],
       "review": "needs-review",
-      "fingerprint": "b3b223ca735f99acfe0e91563d658f725a83946e7c4bf2c195ce072578086bd9",
+      "fingerprint": "8933e3651e32d3b7dfadbcbed7280b6e6b4767cf8a08084f86f3e8ef21c02b39",
       "evidence": null
     }
   ]

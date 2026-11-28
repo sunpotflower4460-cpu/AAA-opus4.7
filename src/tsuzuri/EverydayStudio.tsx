@@ -11,7 +11,7 @@ import type { TsuzuriCopy, TsuzuriMessage } from "./messages";
 
 export function EverydayStudio({ c, note, direction, owned, onPurchase, onStatus }: {
   c: TsuzuriCopy; note?: Note; direction: Appearance["direction"]; owned: boolean;
-  onPurchase: () => void; onStatus: (value: TsuzuriMessage) => void;
+  onPurchase?: () => void; onStatus: (value: TsuzuriMessage) => void;
 }) {
   const current = useEveryday();
   const currentBrush = useBrush();
@@ -51,7 +51,7 @@ export function EverydayStudio({ c, note, direction, owned, onPurchase, onStatus
       <label><input type="checkbox" checked={write} onChange={(event) => setWrite(event.target.checked)} /> {c.applyWriting}</label>
       <label><input type="checkbox" checked={subdued} onChange={(event) => setSubdued(event.target.checked)} /> {c.texture}</label>
       <label><input type="checkbox" checked={dark} onChange={(event) => setDark(event.target.checked)} /> {c.darkReading}</label>
-      {blocked ? <><button type="button" onClick={onPurchase}>{c.purchaseInfo}</button>
+      {blocked ? <>{onPurchase && <button type="button" onClick={onPurchase}>{c.purchaseInfo}</button>}
         <button type="button" onClick={() => setProspect({ ...BASIC_APPEARANCE, direction })}>{c.useFree}</button></>
         : <button className="ts-primary" type="button" onClick={apply}>{c.applyEveryday}</button>}
     </>

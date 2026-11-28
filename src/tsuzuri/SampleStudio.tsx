@@ -3,7 +3,7 @@ import type { UiLocale } from "../i18n/locales";
 import { BookPage } from "./BookPage";
 import { PRESETS, SAMPLE_IDS } from "./catalog";
 import { blankDraft, type Appearance } from "./model";
-import { tsuzuriMessages } from "./messages";
+import type { TsuzuriCopy } from "./messages";
 import { MaterialFields, StylePicker } from "./StylePicker";
 
 const pieces = {
@@ -17,10 +17,9 @@ const pieces = {
   },
 };
 
-export function SampleStudio({ id, locale, onTry, onHide }: {
-  id: (typeof SAMPLE_IDS)[number]; locale: UiLocale; onTry: () => void; onHide: () => void;
+export function SampleStudio({ id, locale, c, onTry, onHide }: {
+  id: (typeof SAMPLE_IDS)[number]; locale: UiLocale; c: TsuzuriCopy; onTry: () => void; onHide: () => void;
 }) {
-  const c = tsuzuriMessages[locale];
   const name = id === "scenes" ? c.sampleA : c.sampleB;
   const [cover] = useState(() => ({ ...blankDraft(locale === "ja" ? "vertical" : "horizontal").cover, title: name }));
   const [appearance, update] = useState<Appearance>(() => ({

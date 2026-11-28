@@ -2,7 +2,6 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useI18n } from "../i18n/useI18n";
 import { PUBLIC_UI_LOCALES, type LanguagePreference } from "../i18n/locales";
 import {
-  PUBLIC_PAGES_BASE_URL,
   SUPPORT_ISSUES_URL,
   getAppVersionInfo,
   type AppVersionInfo,
@@ -67,6 +66,7 @@ export function AboutScreen({ onClose }: Props) {
         </header>
 
         <p className="mt-gr-3 text-[15px] leading-ample text-sumi">{copy.aboutLead}</p>
+        <p className="mt-gr-2"><a className="underline underline-offset-4" href="#about-privacy">{copy.aboutPrivacyLink}</a></p>
 
         <section className="zanshin-about-section">
           <label htmlFor={languageId} className="block text-sumi">{copy.language}</label>
@@ -107,19 +107,12 @@ export function AboutScreen({ onClose }: Props) {
         </section>
 
         <section aria-labelledby="about-privacy" className="zanshin-about-section">
-          <h3 id="about-privacy">{copy.aboutPrivacyTitle}</h3>
+          <h3 id="about-privacy" tabIndex={-1}>{copy.aboutPrivacyTitle}</h3>
           <ul>
             {copy.aboutPrivacyPoints.map((point, index) => (
               <li key={index}>{point}</li>
             ))}
           </ul>
-          {PUBLIC_PAGES_BASE_URL !== "" && (
-            <p>
-              <a href={`${PUBLIC_PAGES_BASE_URL}/privacy${locale === "en" ? "-en" : ""}.html`} target="_blank" rel="noopener noreferrer">
-                {copy.aboutPrivacyLink}
-              </a>
-            </p>
-          )}
         </section>
 
         <section aria-labelledby="about-support" className="zanshin-about-section">

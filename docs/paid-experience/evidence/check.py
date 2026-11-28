@@ -285,10 +285,11 @@ def run_reader_navigation(browser, url, out):
     pane = page.locator(".ts-reading")
     axis = "scrollLeft" if pane.get_attribute("data-direction") == "vertical" else "scrollTop"
     offset = -280 if axis == "scrollLeft" else 280
-    pane.evaluate("(el, [axis, offset]) => { el[axis] = offset; }", [axis, offset])
-    assert pane.evaluate("(el, axis) => el[axis]", axis) == offset
     button = page.get_by_role("button", name=copy["free"], exact=True)
     button.scroll_into_view_if_needed()
+    # WebKit can scroll the inner reading pane while revealing the export button.
+    pane.evaluate("(el, [axis, offset]) => { el[axis] = offset; }", [axis, offset])
+    assert pane.evaluate("(el, axis) => el[axis]", axis) == offset
     prior = viewport.evaluate("el => el.scrollTop")
     assert prior > 100
     button.click()
@@ -410,7 +411,7 @@ def main():
         run_free_brush(browser, args.origin)
         run_restore_polish(browser, args.origin)
         run_reader_navigation(browser, args.origin, args.output)
-        if not args.webkit:
+        if args.webkit is None:
             run_order(browser, args.origin)
         if args.dev_origin:
             run_files(browser, args.dev_origin, args.output)

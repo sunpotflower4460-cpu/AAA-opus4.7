@@ -1,6 +1,6 @@
-# App Store 掲載草案 · 残心 / Zanshin 1.0
+# App Store 提出資料 · 残心 / Zanshin 1.0
 
-日英候補向けの草案。校閲、iPhone、署名した Archive、公開 URL の照合が残っています。日本語を掲載の主言語とし、共通英語のメタデータを追加する想定です。掲載の主言語とアプリの既定言語は別に設定します。[日英受入記録](multilingual/ACCEPTANCE.md)
+掲載の主言語は日本語、追加ロケールは英語（米国）の候補です。アプリは iOS の言語設定とアプリ内の言語指定に対応します。[日英受入記録](multilingual/ACCEPTANCE.md)
 
 | 項目 | ソース上の候補 |
 |---|---|
@@ -9,8 +9,10 @@
 | 端末 | iPhone、縦向き。deployment target は iOS 14.0 |
 | アプリの表示言語 | 日本語・英語。対応するシステム候補がない場合は英語 |
 | ホーム画面名 | 日本語は「残心」、英語は「Zanshin」 |
-| 価格と機能 | 無料、広告・アプリ内課金・アカウント・クラウド同期なし |
-| プライバシー | React と Capacitor を使用。メモは端末内で処理し、広告・分析・追跡の SDK は使わない |
+| カテゴリ候補 | 仕事効率化 / Productivity |
+| 初版の価格と機能 | 無料。メモ、基本の一冊、基本PDF、原文の書き出しとJSONバックアップ・復元。広告・アプリ内課金・アカウント・クラウド同期なし |
+| プライバシー | React と Capacitor を使用。文章と設定を端末内で処理・保存。書き出し先は利用者が iOS の共有画面で選ぶ |
+| SKU 候補 | `zanshin-notes-ios` |
 
 ## 日本語
 
@@ -19,7 +21,7 @@
 | アプリ名 | 残心 - Zanshin Notes |
 | サブタイトル | 静かに書き、読み返すメモ帳 |
 | プロモーション | 書いたあとにも、心が残る。和紙のような紙面にメモを書き、縦書きでも横書きでも読み返せます。 |
-| キーワード | メモ,メモ帳,日記,ノート,記録,創作,文章,和紙,余白,縦書き,筆,手書き |
+| キーワード | メモ帳,縦書き,手書き,日記帳,書き留め,創作ノート,和紙風,小冊子 |
 
 ### 説明
 
@@ -28,23 +30,21 @@
 - 読み返し画面で縦書きと横書きを選べます。
 - メモを題名や本文で検索できます。よく読むメモは金のしるしで先頭に留められます。
 - 明朝・筆・墨・手書きの四つから筆あとを選べます。
+- 「綴り」でメモを基本の一冊にまとめ、全文をPDFに書き出せます。
+- メモと冊子をバックアップファイルに保存し、内容を確認してから復元できます。
 - 削除した直前の一件は、アプリを開いたままなら10秒以内に元に戻せます。
 - アプリの表示は日本語と英語から選べます。
 
 アカウント登録は不要です。無料で使え、広告はありません。メモは端末内に保存されます。
 
-### 更新情報の欄を使う場合
-
-日本語と英語の表示を切り替えられるようになりました。読み返しでは縦書きと横書きを選べます。保存できないときはタイトルと本文をコピーできます。
-
-## English
+## English (US)
 
 | Field | Draft |
 |---|---|
 | App name | Zanshin Notes |
 | Subtitle | A quiet place for your words |
 | Promotional text | Write a little. Return whenever you like. Revisit your notes in horizontal or vertical reading on a quiet, paper-like page. |
-| Keywords | notes,journal,memo,writing,diary,paper,vertical,zanshin,notebook,calm |
+| Keywords | journal,memo,writing,diary,paper,vertical,notebook,calm,booklet,offline,pdf |
 
 ### Description
 
@@ -53,33 +53,33 @@ Zanshin is a quiet place to write and revisit your notes. Save a passing thought
 - Choose horizontal or vertical reading.
 - Search note titles and text. Pin important notes to the top with a gold mark.
 - Choose Mincho, Brush, Ink, or Handwriting.
+- Bind notes into a basic book in Tsuzuri and export the entire text as a PDF.
+- Save notes and books to a backup file and review its contents before restoring.
 - Undo your most recent deletion within 10 seconds while the app stays open.
 - Use the app in English or Japanese.
 
 Zanshin is free and has no ads or sign-up. Your notes stay on your device.
 
-### What’s New, if applicable
+## App Review Notes
 
-Switch between English and Japanese, and choose horizontal or vertical reading. If saving fails, you can copy your original title or text.
+Zanshin is a free, offline iPhone writing app. You can start on a fresh install without an account. The optional support link opens GitHub Issues in the external browser. This release offers a basic book, basic PDF and local backup. In-app purchase is disabled in this build.
 
-## 審査確認手順
-
-1. Launch the app. In About this app, choose English under Language. In Japanese, the entry is 「このアプリについて」 and the setting is 「言語」.
-2. Choose New note / 「メモを書く」, enter a title and text, and wait for Saved / 「保存済み」. Return to the list and open the note.
-3. Try Horizontal / 「横書き」 and Vertical / 「縦書き」. Choose Edit / 「編集する」, then use Pin to top / 「先頭に留める」. Use search from the home screen.
-4. Open the note, edit it, and choose Delete this note / 「このメモを削除」. Confirm the deletion and use Undo / 「元に戻す」 within 10 seconds.
-5. Reopen About this app / 「このアプリについて」 to read the on-device storage, recovery copy, privacy, and support information.
-
-The app uses Capacitor for on-device functionality and requires no login. Notes are stored locally. An external link opens public GitHub Issues when selected. Device backups managed by iOS can include app data.
+1. Open About this app (「このアプリについて」) and set Language (「言語」) to English if desired. Read the privacy policy opens the policy in the app.
+2. Tap New note (「メモを書く」), enter a title and some text, and wait for Saved (「保存済み」). Tap Back to notes, reopen the note, and switch between Horizontal and Vertical. Edit and pin the note or search for it from the list.
+3. From the list, open Bound books (「綴じた本」). Tap Make a book, select the note, choose a style, and bind the basic book. Open Basic PDF with full text and tap Create file to open the iOS share sheet.
+4. From Bound books, open Backup and restore (「バックアップと復元」) to export a JSON backup or review a file for restore. The app processes notes and books locally, and the reviewer chooses the destination for an exported file.
+5. With a test note, choose Edit, then Delete this note and confirm. Tap Undo within 10 seconds while the app is open.
 
 ## URL・画像・Archive
 
 | 項目 | 候補と確認 |
 |---|---|
-| Privacy Policy | 日英の原稿は [日本語](../public/privacy.html)・[English](../public/privacy-en.html)。公開 URL は未確定 |
-| Support URL | 日英の原稿は [日本語](../public/support.html)・[English](../public/support-en.html)。公開 URL は未確定。窓口は公開の [GitHub Issues](https://github.com/sunpotflower4460-cpu/AAA-opus4.7/issues) |
-| App Privacy | 最終 SDK、通信、Privacy Manifest を照合し、App Store Connect に実態を申告 |
-| 実 UI の参考画像 | [日英の Chromium 撮影](multilingual/evidence/README.md)。掲載画像は同じ署名候補を対象 iPhone または Simulator で撮影 |
-| 画像の順番 | 読書（日本語は縦書き、英語は横書き）、入力、検索、筆あと。提出時に Apple の寸法と要件を確認 |
-| 配信設定 | 価格、カテゴリ、年齢区分、配信地域、著作権、審査連絡先を提出者が実値で照合 |
-| ビルドと実機 | [引継ぎ手順](multilingual/HANDOFF.md) に従い、提出用 SDK と最低実行 OS を個別に確認 |
+| Privacy Policy URL | [日本語](../public/privacy.html)・[English](../public/privacy-en.html) をログイン不要の HTTPS で公開し、各 URL を登録 |
+| Support URL | [日本語](../public/support.html)・[English](../public/support-en.html) を公開。公開の [GitHub Issues](https://github.com/sunpotflower4460-cpu/AAA-opus4.7/issues) に加え、運営者が公表して受信できる窓口を確定 |
+| App Privacy の回答候補 | データ収集なし。アプリから運営者や SDK 提供者に文章・識別子などを送らない構成。共有先は利用者が選択。サポートページの公開方法や追加 SDK が変わった場合は再照合 |
+| 年齢区分の回答候補 | 一般向け。作品例は日常の短文。公開投稿、アプリ内の自由な Web 閲覧、広告、チャット、位置情報共有、交際機能なし。年齢区分は Apple の質問票で確定 |
+| 画像 | 日本語・英語の iPhone 実画面。必須の Dynamic Island 中モデルには iPhone 17 Pro の縦 1206 × 2622 px を使う |
+| 輸出コンプライアンス | `ITSAppUsesNonExemptEncryption=false`。アプリのバックアップは JSON。出荷時の依存関係・配信先で Apple の質問票に照合 |
+| 配信設定 | 実在する審査連絡先、著作権者、Apple Developer チーム、配信地域、アプリ名・SKU の利用可否を App Store Connect で照合 |
+
+[Apple の掲載情報](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/) · [App Privacy](https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy/) · [年齢区分](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions/) · [スクリーンショット仕様](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/) · [輸出コンプライアンス](https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance/)

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import type { UiLocale } from "../i18n/locales";
 import { freeAppearance } from "./catalog";
 import { hasVerifiedPurchase } from "./entitlements";
 import { offerFile } from "./exportFile";
@@ -7,7 +6,7 @@ import type { BookEdition } from "./model";
 import { bookPdf, imagesZip, pagePng, paintPage, prepareLayout } from "./output";
 import type { Layout, OutputText, PageSize, Surface } from "./pageLayout";
 import { selectedOriginal } from "./originalText";
-import { tsuzuriMessages, type TsuzuriMessage } from "./messages";
+import type { TsuzuriCopy, TsuzuriMessage } from "./messages";
 
 export type OutputKind = "basic" | "styled" | "image";
 
@@ -18,10 +17,9 @@ export type OutputRequest = {
   index: number;
 };
 
-export function OutputStudio({ request, locale, epoch, owned, onPurchase, onBusy }: {
-  request: OutputRequest; locale: UiLocale; epoch: string | null; owned: boolean; onPurchase: () => void; onBusy: (busy: boolean) => void;
+export function OutputStudio({ request, c, epoch, owned, onPurchase, onBusy }: {
+  request: OutputRequest; c: TsuzuriCopy; epoch: string | null; owned: boolean; onPurchase?: () => void; onBusy: (busy: boolean) => void;
 }) {
-  const c = tsuzuriMessages[locale];
   const { edition, pieces, kind, index } = request;
   const [size, setSize] = useState<PageSize>(kind === "image" ? "portrait" : "A5");
   const [direction, setDirection] = useState(edition.appearance.direction);
@@ -119,7 +117,7 @@ export function OutputStudio({ request, locale, epoch, owned, onPurchase, onBusy
         {kind === "image" && <p>{Math.round(layout.width / Math.max(layout.width, layout.height) * 2048)} × {Math.round(layout.height / Math.max(layout.width, layout.height) * 2048)} px</p>}
       </div>}
       {kind !== "basic" && !owned
-        ? <button type="button" onClick={onPurchase}>{c.purchaseInfo}</button>
+        ? onPurchase && <button type="button" onClick={onPurchase}>{c.purchaseInfo}</button>
         : <button className="ts-primary" type="button" disabled={busy || !layout} onClick={() => void generate()}>
           {kind === "image" ? c.savePageImage : c.generate}</button>}
       {owned && kind === "image" && layout && layout.pages.length > 1 && <button type="button" disabled={busy}

@@ -18,6 +18,7 @@ const nativeStore = registerPlugin<TsuzuriStore>("ZanshinTsuzuri");
 const supported = Capacitor.getPlatform() === "ios";
 const initial = {
   state: supported ? "unknown" as Entitlement : "unavailable" as Entitlement,
+  salesAvailable: false,
   action: "idle" as "idle" | "purchasing" | "restoring" | "pending",
   price: null as string | null,
   priceState: "idle" as "idle" | "loading" | "ready" | "unavailable" | "failed",
@@ -46,6 +47,7 @@ function updateEntitlement(value: Entitlement, explicitlySynced = false) {
     (state.state === "verified" || state.state === "revoked")) return;
   publish({
     state: value,
+    salesAvailable: value !== "unavailable",
     ...(state.action === "pending" && (value === "verified" || value === "revoked") ? { action: "idle" } : {}),
   });
 }
@@ -88,7 +90,7 @@ export function hasVerifiedPurchase() {
 }
 
 export async function loadProduct() {
-  if (!supported || state.priceState === "loading") return;
+  if (!state.salesAvailable || state.priceState === "loading") return;
   publish({ priceState: "loading", price: null });
   try {
     const result = await nativeStore.product();
@@ -101,7 +103,7 @@ export async function loadProduct() {
 
 export async function transact(action: "purchasing" | "restoring"): Promise<TsuzuriMessage | null> {
   const previousAction = state.action;
-  if (!supported || previousAction === "purchasing" || previousAction === "restoring") return null;
+  if (!state.salesAvailable || previousAction === "purchasing" || previousAction === "restoring") return null;
   if (action === "purchasing" && (previousAction === "pending" || !state.price || state.state === "verified")) return null;
   const version = ++entitlementVersion;
   let keepPending = previousAction === "pending";
