@@ -15,6 +15,7 @@
     "deploy": "npm run build && wrangler deploy",
     "cap:sync:ios": "npm run build && cap sync ios",
     "cap:open:ios": "cap open ios",
+    "capacitor:copy:after": "node scripts/strip-deploy-files.mjs",
     "copy:check": "node scripts/check-copy.mjs",
     "copy:release": "node scripts/check-copy.mjs --release"
   },

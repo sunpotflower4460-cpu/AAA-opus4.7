@@ -619,6 +619,9 @@ body::after {
 [data-reading-mode="horizontal"] .read-mode-divider {
   width: 48px;
   height: 1px;
+  /* Undo the vertical rule's minimum height and side margin from phase19.css. */
+  min-height: 0;
+  margin-inline: 0;
   margin-block-end: 16px;
   background: linear-gradient(to right, transparent, rgba(201, 166, 70, 0.28), transparent);
 }
@@ -822,6 +825,11 @@ textarea.note-title-input {
   font-size: 16px;
   letter-spacing: 0.06em;
   color: var(--ink, #231c16);
+}
+
+/* The in-app privacy link jumps here; keep the heading below the status bar. */
+#about-privacy {
+  scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 13px);
 }
 
 .zanshin-about-section p,

@@ -47,6 +47,8 @@
   --font-display:
     "Hiragino Mincho ProN", "Yu Mincho", "Shippori Mincho", "Noto Serif JP",
     "Noto Serif", serif;
+  /* Book controls and previews refer to this name for the same Mincho stack. */
+  --font-mincho: var(--font-display);
   --font-writing:
     "Hiragino Mincho ProN", "Yu Mincho", "Shippori Mincho", "Noto Serif JP",
     "Noto Serif", serif;

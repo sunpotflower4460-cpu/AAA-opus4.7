@@ -21,7 +21,7 @@
 | アプリ名 | 残心 - Zanshin Notes |
 | サブタイトル | 静かに書き、読み返すメモ帳 |
 | プロモーション | 書いたあとにも、心が残る。和紙のような紙面にメモを書き、縦書きでも横書きでも読み返せます。 |
-| キーワード | メモ帳,縦書き,手書き,日記帳,書き留め,創作ノート,和紙風,小冊子 |
+| キーワード | メモ帳,縦書き,筆文字,日記帳,書き留め,創作ノート,和紙風,小冊子,PDF |
 
 ### 説明
 
@@ -30,7 +30,8 @@
 - 読み返し画面で縦書きと横書きを選べます。
 - メモを題名や本文で検索できます。よく読むメモは金のしるしで先頭に留められます。
 - 明朝・筆・墨・手書きの四つから筆あとを選べます。
-- 「綴り」でメモを基本の一冊にまとめ、全文をPDFに書き出せます。
+- 「メモを本にする」でメモを基本の一冊にまとめ、全文をPDFに書き出せます。
+- PDFは紙面を確かめながら、文字サイズ、行・段の間隔、綴じ代を調整できます。
 - メモと冊子をバックアップファイルに保存し、内容を確認してから復元できます。
 - 削除した直前の一件は、アプリを開いたままなら10秒以内に元に戻せます。
 - アプリの表示は日本語と英語から選べます。
@@ -53,7 +54,8 @@ Zanshin is a quiet place to write and revisit your notes. Save a passing thought
 - Choose horizontal or vertical reading.
 - Search note titles and text. Pin important notes to the top with a gold mark.
 - Choose Mincho, Brush, Ink, or Handwriting.
-- Bind notes into a basic book in Tsuzuri and export the entire text as a PDF.
+- Make a basic book from your notes and export the entire text as a PDF.
+- Adjust text size, spacing, and the gutter while you preview the PDF pages.
 - Save notes and books to a backup file and review its contents before restoring.
 - Undo your most recent deletion within 10 seconds while the app stays open.
 - Use the app in English or Japanese.
@@ -75,10 +77,10 @@ Zanshin is a free, offline iPhone writing app. You can start on a fresh install 
 | 項目 | 候補と確認 |
 |---|---|
 | Privacy Policy URL | [日本語](../public/privacy.html)・[English](../public/privacy-en.html) をログイン不要の HTTPS で公開し、各 URL を登録 |
-| Support URL | [日本語](../public/support.html)・[English](../public/support-en.html) を公開。公開の [GitHub Issues](https://github.com/sunpotflower4460-cpu/AAA-opus4.7/issues) に加え、運営者が公表して受信できる窓口を確定 |
+| Support URL | [日本語](../public/support.html)・[English](../public/support-en.html) を公開。公開の [GitHub Issues](https://github.com/sunpotflower4460-cpu/AAA-opus4.7/issues) と、両言語のページに掲載した連絡先メール（forestinfarm@outlook.jp）。Apple はサポートページに実際の連絡先を求めるため、登録前に公開サイトで表示と受信を確認する |
 | App Privacy の回答候補 | データ収集なし。アプリから運営者や SDK 提供者に文章・識別子などを送らない構成。共有先は利用者が選択。サポートページの公開方法や追加 SDK が変わった場合は再照合 |
 | 年齢区分の回答候補 | 一般向け。作品例は日常の短文。公開投稿、アプリ内の自由な Web 閲覧、広告、チャット、位置情報共有、交際機能なし。年齢区分は Apple の質問票で確定 |
-| 画像 | 日本語・英語の iPhone 実画面。必須の Dynamic Island 中モデルには iPhone 17 Pro の縦 1206 × 2622 px を使う |
+| 画像 | 日本語・英語の iPhone 実画面。必須の Dynamic Island 中モデルには iPhone 17 Pro の縦 1206 × 2622 px を使う。透過チャンネルを含めない。各言語6枚（読み返し・編集・一覧・筆あと・本づくり・PDF） |
 | 輸出コンプライアンス | `ITSAppUsesNonExemptEncryption=false`。アプリのバックアップは JSON。出荷時の依存関係・配信先で Apple の質問票に照合 |
 | 配信設定 | 実在する審査連絡先、著作権者、Apple Developer チーム、配信地域、アプリ名・SKU の利用可否を App Store Connect で照合 |
 

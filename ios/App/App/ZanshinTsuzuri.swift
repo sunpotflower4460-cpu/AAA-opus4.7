@@ -205,13 +205,19 @@ public final class ZanshinTsuzuriPlugin: CAPPlugin, CAPBridgedPlugin, UIAdaptive
                 }
             }
             host.present(sheet, animated: true) { [weak self, weak sheet] in
-                guard let self = self, let sheet = sheet, self.sharing?.sheet === sheet else { return }
+                guard let self = self, let sheet = sheet else { return }
+                guard self.sharing?.sheet === sheet else {
+                    // The call already ended and its file may be gone, so close a late sheet.
+                    sheet.dismiss(animated: false)
+                    return
+                }
                 self.sharing?.presented = true
             }
             sheet.presentationController?.delegate = self
             // UIKit may use a wrapper while presenting the sheet. Only fail an unstarted presentation,
             // never a sheet in use or a system activity that is still completing.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self, weak sheet, weak host] in
+            // The system can hold a sheet back for several seconds before attaching it, so wait generously.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self, weak sheet, weak host] in
                 guard let self = self, let sheet = sheet, let active = self.sharing,
                       active.sheet === sheet, !active.presented,
                       sheet.viewIfLoaded?.window == nil, sheet.presentingViewController == nil,

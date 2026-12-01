@@ -211,7 +211,7 @@
         "aboutVersionDev"
       ],
       "review": "needs-review",
-      "fingerprint": "500b916047e8a6fea77141948d354daee0fd311d6722cdd5db0234bf8aa7ff8a",
+      "fingerprint": "63d01af0a21e03f11b2ba05012c8f0636134dda29a63f75181e552a11fbc9123",
       "evidence": null,
       "sources": [
         "public/privacy.html",
@@ -299,7 +299,7 @@
         "tsuzuri.aboutTsuzuri"
       ],
       "review": "needs-review",
-      "fingerprint": "7f98e1592bd08ac32fb1a10608402b3cbb8ff4fd373a56b92b55d2eb1effd3cd",
+      "fingerprint": "86605a6395a24ba43173fbd3574be2149f3eb9eb90758c3edd09cbb3ff1dd1e2",
       "evidence": null
     },
     {

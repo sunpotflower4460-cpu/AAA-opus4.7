@@ -50,7 +50,8 @@
 .ts-inner { width: min(100%, 40rem); margin-inline: auto; display: grid; gap: 21px; }
 .ts-bar {
   position: sticky;
-  top: max(env(safe-area-inset-top), 0px);
+  /* Sticky offsets start inside the dialog's padding, which already clears the safe area. */
+  top: 0;
   z-index: 2;
   display: flex;
   align-items: center;
@@ -58,6 +59,18 @@
   border-block-end: 1px solid var(--color-line);
   background: rgba(247, 241, 229, 0.68);
   backdrop-filter: blur(12px);
+}
+/* Keep scrolled text from showing above the bar, behind the status bar. */
+.ts-bar::before {
+  content: "";
+  position: absolute;
+  inset-inline: calc(50% - 50vw);
+  inset-block-end: 100%;
+  block-size: max(env(safe-area-inset-top), 13px);
+  background-color: var(--paper-base);
+  background-image: var(--phase32-fibers-page), var(--zanshin-paper-light);
+  background-size: 640px 640px, auto;
+  pointer-events: none;
 }
 .ts-intro { display: grid; gap: 8px; margin-block: 13px; }
 .ts-intro h1, .ts-view-heading h1 { font: 500 1.875rem/1.4 var(--font-display); overflow-wrap: anywhere; }
