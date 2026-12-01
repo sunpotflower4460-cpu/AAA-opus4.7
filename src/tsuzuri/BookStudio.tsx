@@ -48,6 +48,7 @@ function errorMessage(error: unknown, fallback: TsuzuriMessage): TsuzuriMessage 
     case "invalidArchive": return "invalidArchive";
     case "archiveVersion": return "archiveVersion";
     case "restoreIncomplete": return "restoreIncomplete";
+    case "restoreReplanned": return "restoreReplanned";
     case "notesWait": return "notesWait";
     case "freeLimit": return "freeLimit";
     case "paidPreview": return "paidPreview";
@@ -71,7 +72,10 @@ export default function BookStudio(props: Props) {
   const { copy, locale, readingMode } = useI18n();
   const entitlement = useEntitlement();
   const localized = tsuzuriMessages[locale];
-  const c = entitlement.salesAvailable ? localized : { ...localized, paidPreview: localized.previewOnly };
+  // While nothing is on sale and nothing was bought, only the included style is offered.
+  const basicOnly = !entitlement.salesAvailable && entitlement.state !== "verified";
+  const c = entitlement.salesAvailable ? localized
+    : { ...localized, paidPreview: localized.previewOnly, freeLimit: localized.oneBook, everyday: localized.everydayBasic };
   const { notes, notesReady, epoch, onClose, onCreateNote, initialNote, onNotesApplied, onCheckNotes } = props;
   const [view, setView] = useState<View>(initialNote ? "draft" : "shelf");
   const [draft, setDraft] = useState<BookDraft | null>(() => initialNote ? blankDraft(readingMode, initialNote) : null);
@@ -96,6 +100,8 @@ export default function BookStudio(props: Props) {
   const binding = useRef(false);
   const sendingFile = useRef(false);
   const [confirmErase, setConfirmErase] = useState(false);
+  const [discarding, setDiscarding] = useState<string | null>(null);
+  const restoreInput = useRef<HTMLInputElement>(null);
   const [purchase, setPurchase] = useState(false);
   const [erasing, setErasing] = useState(false);
   const owned = entitlement.state === "verified";
@@ -324,8 +330,14 @@ export default function BookStudio(props: Props) {
     }
     if (view === "draft" || view === "choose") { void leaveDraft("shelf"); return; }
     if (view === "data") fileSelection.current++;
-    if (view !== "shelf") { setView("shelf"); return; }
+    if (view !== "shelf") { openScreen("shelf"); return; }
     onClose();
+  }
+
+  // A notice belongs to the screen where it appeared. A save problem stays until it is resolved.
+  function openScreen(next: View) {
+    setStatus((current) => current === "saveFailed" || current === "conflict" ? current : null);
+    setView(next);
   }
 
   async function download(data: string, name: string, type: string) {
@@ -393,10 +405,13 @@ export default function BookStudio(props: Props) {
         }
       }
       if (!resume && reviewed) {
-        if (JSON.stringify(currentNotes) !== JSON.stringify(reviewed.journal.baseNotes)) {
-          if (needsRestoreConfirm && restore && library) setPreviewPlan(replanRestoreNotes(currentNotes, library, restore));
-          else if (archive && library) setPreviewPlan(planRestore(currentNotes, library, archive));
-          throw new Error("conflict");
+        const saved = latest.current;
+        // A preview made before notes or books changed is rebuilt, so confirming again can succeed.
+        if (JSON.stringify(currentNotes) !== JSON.stringify(reviewed.journal.baseNotes) ||
+            (saved && !sameLibrary(saved, reviewed.baseLibrary))) {
+          if (needsRestoreConfirm && restore && saved) setPreviewPlan(replanRestoreNotes(currentNotes, saved, restore));
+          else if (archive && saved) setPreviewPlan(planRestore(currentNotes, saved, archive));
+          throw new Error("restoreReplanned");
         }
         journal = reviewed.journal;
         await commit((current) => {
@@ -516,22 +531,27 @@ export default function BookStudio(props: Props) {
             {library.drafts.map((value) => (
               <div className="ts-row" key={value.id}>
                 <button type="button" onClick={() => { changeDraft(value); setView("draft"); }}>{c.resumeDraft} · {value.cover.title || value.passages[0]?.title || c.untitled}</button>
-                <button type="button" disabled={!!restore} onClick={() => void commit((current) => ({
-                  ...current, drafts: current.drafts.filter((item) => item.id !== value.id),
-                })).catch((error) => setStatus(errorMessage(error, "saveFailed")))}>{c.discardDraft}</button>
+                {discarding === value.id ? <>
+                  <p>{c.discardDraftHint}</p>
+                  <button type="button" disabled={!!restore} onClick={() => void commit((current) => ({
+                    ...current, drafts: current.drafts.filter((item) => item.id !== value.id),
+                  })).catch((error) => setStatus(errorMessage(error, "saveFailed")))}>{c.confirmDiscardDraft}</button>
+                  {/* Focus stays inside the dialog, on the choice that keeps the draft. */}
+                  <button type="button" autoFocus onClick={() => setDiscarding(null)}>{c.cancel}</button>
+                </> : <button type="button" disabled={!!restore} onClick={() => setDiscarding(value.id)}>{c.discardDraft}</button>}
               </div>
             ))}
             {samples.length > 0 && <section className="ts-shelf-section ts-shelf-samples" aria-labelledby="ts-samples-title">
               <h2 id="ts-samples-title">{c.samples}</h2>
               <div className="ts-list ts-shelf">
                 {samples.map((id) => {
-                  const { appearance, cover } = sampleBook(id, locale, c);
+                  const { appearance, cover } = sampleBook(id, locale, c, basicOnly);
                   return <BookCoverButton key={id} appearance={appearance} title={cover.title} label={cover.title} lang={locale}
                     onOpen={() => { setStatus(null); setSample(id); setView("sample"); }} />;
                 })}
               </div>
               <button className="ts-shelf-pdf" type="button" onClick={(event) => {
-                const { pieces, ...edition } = sampleBook(samples[0], locale, c);
+                const { pieces, ...edition } = sampleBook(samples[0], locale, c, basicOnly);
                 showOutput({ edition, pieces, kind: "basic", index: 0, example: true }, "shelf", event.currentTarget);
               }}>
                 <svg viewBox="0 0 20 22" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round"
@@ -542,23 +562,24 @@ export default function BookStudio(props: Props) {
               </button>
             </section>}
             <div className="ts-row ts-shelf-tools">
-              <button type="button" onClick={() => setView("everyday")}>{c.everyday}</button>
-              <button type="button" onClick={() => setView("data")}>{c.backup}</button>
+              <button type="button" onClick={() => openScreen("everyday")}>{c.everyday}</button>
+              <button type="button" onClick={() => openScreen("data")}>{c.backup}</button>
               {openPurchase && <button type="button" onClick={openPurchase}>{c.purchaseInfo}</button>}
             </div>
           </div>}
           {(view === "sample" || output?.origin === "sample") && <div className="ts-retained-view" hidden={view !== "sample"}>
-            <SampleStudio id={sample} locale={locale} c={c}
+            <SampleStudio id={sample} locale={locale} c={c} basicOnly={basicOnly}
             startLabel={notes.length ? c.tryOwn : c.firstNote} canStart={canStartBook} onTry={startFromNotes}
             onPdf={(request, trigger) => showOutput(request, "sample", trigger)}
             onHide={() => void commit((current) => ({ ...current, hiddenSamples: [...new Set([...current.hiddenSamples, sample])] }))
               .then(() => setView("shelf")).catch((error) => setStatus(errorMessage(error, "saveFailed")))} /></div>}
           {view === "everyday" && <EverydayStudio c={c} note={notesReady ? notes[0] : undefined}
-            direction={readingMode} owned={owned} onStatus={setStatus} onPurchase={openPurchase} />}
+            direction={readingMode} owned={owned} basicOnly={basicOnly} onStatus={setStatus} onPurchase={openPurchase} />}
           {view === "choose" && draft && <ChoosePassages notes={notesReady ? notes : []} onCheck={onCheckNotes} onBlocked={() => setStatus("notesWait")} draft={draft} locale={locale} update={changeDraft} next={() => setView("draft")} />}
           {view === "draft" && draft && <fieldset className="ts-draft-fields" disabled={busy || !!restore}><DraftStudio draft={draft} notes={notesReady ? notes : null} locale={locale} update={changeDraft}
-            selectMore={() => setView("choose")} onBind={(output) => void bind(output)} saving={busy || !!restore} paidState={limit ? c[limit] : undefined}>
-            {draft.passages[0] && <StylePicker appearance={draft.appearance} cover={draft.cover}
+            selectMore={() => setView("choose")} onBind={(output) => void bind(output)} saving={busy || !!restore} paidState={limit ? c[limit] : undefined}
+            basicOnly={basicOnly}>
+            {draft.passages[0] && !basicOnly && <StylePicker appearance={draft.appearance} cover={draft.cover}
               text={draft.passages[0]} presets={library.presets} c={c} owned={owned}
               update={(appearance) => changeDraft({ ...draft, appearance })}
               onPurchase={openPurchase} onSavePreset={(name) => {
@@ -571,7 +592,7 @@ export default function BookStudio(props: Props) {
               })).catch((error) => setStatus(errorMessage(error, "saveFailed")))} />}
             {limit && openPurchase && <button type="button" onClick={openPurchase}>{c.purchaseInfo}</button>}
           </DraftStudio></fieldset>}
-          {(view === "read" || output?.origin === "read") && book && edition && <div className="ts-retained-view" hidden={view !== "read"}><BookReader library={library} book={book} edition={edition} key={readerKey} locale={locale} visible={view === "read"}
+          {(view === "read" || output?.origin === "read") && book && edition && <div className="ts-retained-view" hidden={view !== "read"}><BookReader library={library} book={book} edition={edition} key={readerKey} locale={locale} visible={view === "read"} basicOnly={basicOnly}
             onArrange={edition.id === book.editionId ? () => {
               changeDraft(library.drafts.find((item) => item.bookId === book.id && item.baseEditionId === book.editionId) ?? editionDraft(library, book));
               setView("draft");
@@ -602,14 +623,19 @@ export default function BookStudio(props: Props) {
               if (protectedCopies.length) void download(JSON.stringify(protectedCopies.map(({ slot, raw }) => ({ slot, raw }))), "zanshin-note-recovery.json", "application/json");
               else setStatus("noRecoveryCopies");
             }}>{c.exportNoteRecovery}</button>
-            <label>{c.restoreFile}<input type="file" accept=".json,application/json" disabled={!notesReady || !!restore || busy}
+            <label>{c.restoreFile}<input ref={restoreInput} type="file" accept=".json,application/json" disabled={!notesReady || !!restore || busy}
+              // Choosing the same file again must still report a change.
+              onClick={(event) => { event.currentTarget.value = ""; }}
               onChange={(event) => { const file = event.target.files?.[0]; if (file) void selectArchive(file); }} /></label>
             {previewPlan && <section className="ts-controls">
               <h2>{c.restorePlan}</h2>
               <p>{c.restoreNotesCount} · {previewPlan.addedNotes}</p><p>{c.restoreBooksCount} · {previewPlan.addedBooks}</p>
               <p>{c.restoreCopies} · {previewPlan.conflicts}</p><p>{c.restoreDetails}</p>
               <button type="button" className="ts-primary" disabled={busy} onClick={() => void performRestore(false)}>{c.confirmRestore}</button>
-              <button type="button" onClick={() => { setArchive(null); setPreviewPlan(null); setNeedsRestoreConfirm(false); }}>{c.cancel}</button>
+              <button type="button" onClick={() => {
+                setArchive(null); setPreviewPlan(null); setNeedsRestoreConfirm(false);
+                if (restoreInput.current) restoreInput.current.value = "";
+              }}>{c.cancel}</button>
             </section>}
             <details><summary>{c.erase}</summary><p>{c.eraseHint}</p>
               {!confirmErase ? <button type="button" onClick={() => setConfirmErase(true)}>{c.erase}</button>

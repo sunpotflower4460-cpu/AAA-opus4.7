@@ -6,17 +6,18 @@ import type { TsuzuriCopy } from "./messages";
 import type { OutputRequest } from "./OutputStudio";
 import { MaterialFields, StylePicker } from "./StylePicker";
 
-export function SampleStudio({ id, locale, c, startLabel, canStart, onTry, onHide, onPdf }: {
+export function SampleStudio({ id, locale, c, basicOnly, startLabel, canStart, onTry, onHide, onPdf }: {
   id: SampleId;
   locale: UiLocale;
   c: TsuzuriCopy;
+  basicOnly: boolean;
   startLabel: string;
   canStart: boolean;
   onTry: () => void;
   onHide: () => void;
   onPdf: (request: OutputRequest, trigger: HTMLButtonElement) => void;
 }) {
-  const sample = sampleBook(id, locale, c);
+  const sample = sampleBook(id, locale, c, basicOnly);
   const { cover, pieces: text } = sample;
   const [appearance, update] = useState(sample.appearance);
   const [index, setIndex] = useState(0);
@@ -44,8 +45,10 @@ export function SampleStudio({ id, locale, c, startLabel, canStart, onTry, onHid
         </div>
       ) : <BookPage text={text[index]} appearance={appearance} cover={index === 0 ? cover : undefined} />}
       <button className="ts-primary ts-shelf-create" type="button" disabled={!canStart} onClick={onTry}>{startLabel}</button>
-      <StylePicker appearance={appearance} cover={cover} text={text[index]} presets={[]} c={c} owned={false} update={update} />
-      <details><summary>{c.options}</summary><MaterialFields value={appearance} c={c} update={update} /></details>
+      {!basicOnly && <>
+        <StylePicker appearance={appearance} cover={cover} text={text[index]} presets={[]} c={c} owned={false} update={update} />
+        <details><summary>{c.options}</summary><MaterialFields value={appearance} c={c} update={update} /></details>
+      </>}
       <button type="button" onClick={onHide}>{c.hideSample}</button>
     </>
   );

@@ -4,6 +4,7 @@ import { Capacitor } from "@capacitor/core";
 /**
  * アプリ内「このアプリについて」の事実。外部通信はしない。
  */
+export const SUPPORT_EMAIL = "forestinfarm@outlook.jp";
 export const SUPPORT_ISSUES_URL = "https://github.com/sunpotflower4460-cpu/AAA-opus4.7/issues";
 
 export type AppVersionInfo = { version: string; build: string | null };

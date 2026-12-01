@@ -98,6 +98,7 @@ export function RecoveryReview({ candidates, archiveFull, onDiscard, onClose }: 
         selected && confirmingId === selected.id ? closeDiscardConfirmation : onClose,
       )}
     >
+      <div className="zanshin-status-cover zanshin-info-cover" aria-hidden="true" />
       <div className="zanshin-info-panel mx-auto flex min-h-full w-full max-w-[560px] flex-col px-gr-4">
         <header className="flex items-center justify-between gap-gr-3">
           <h2 id="zanshin-review-title" className="font-mincho text-[18px] tracking-mincho text-sumi">

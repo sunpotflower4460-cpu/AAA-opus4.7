@@ -41,6 +41,9 @@
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
+	<!-- The paper design is light only; keep the status bar, keyboard and sheets matched to it. -->
+	<key>UIUserInterfaceStyle</key>
+	<string>Light</string>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 	<key>ZanshinTsuzuriSalesEnabled</key>

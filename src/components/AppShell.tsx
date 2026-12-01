@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { ZanshinMoon } from "./ZanshinMoon";
 
 type Props = {
@@ -13,9 +13,29 @@ type Props = {
  * - Phase 29: ごく薄い「間」の基準線で画面間の呼吸を揃える
  */
 export function AppShell({ children }: Props) {
+  const statusCover = useRef<HTMLDivElement>(null);
+
+  // iOS pans the visible area when the keyboard opens; keep the cover at its top edge.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const cover = statusCover.current;
+    if (!viewport || !cover) return undefined;
+    const follow = () => {
+      cover.style.transform = viewport.offsetTop > 0 ? `translateY(${viewport.offsetTop}px)` : "";
+    };
+    follow();
+    viewport.addEventListener("scroll", follow);
+    viewport.addEventListener("resize", follow);
+    return () => {
+      viewport.removeEventListener("scroll", follow);
+      viewport.removeEventListener("resize", follow);
+    };
+  }, []);
+
   return (
     <div className="relative min-h-screen min-h-[100dvh] w-full">
       <div className="zanshin-fibers" aria-hidden="true" />
+      <div className="zanshin-status-cover" aria-hidden="true" ref={statusCover} />
       <ZanshinMoon />
       <div className="zanshin-ma-axis" aria-hidden="true" />
       <div

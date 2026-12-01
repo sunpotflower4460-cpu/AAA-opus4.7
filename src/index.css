@@ -630,13 +630,15 @@ textarea:focus-visible {
     inset 0 1px 0 rgba(255, 255, 255, 0.54);
 }
 
-.paper-card:hover {
-  background:
-    linear-gradient(150deg, rgba(255, 253, 246, 0.94), rgba(241, 231, 211, 0.84));
-  box-shadow:
-    0 13px 34px rgba(31, 27, 24, 0.055),
-    0 1px 6px rgba(92, 70, 42, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+@media (hover: hover) {
+  .paper-card:hover {
+    background:
+      linear-gradient(150deg, rgba(255, 253, 246, 0.94), rgba(241, 231, 211, 0.84));
+    box-shadow:
+      0 13px 34px rgba(31, 27, 24, 0.055),
+      0 1px 6px rgba(92, 70, 42, 0.06),
+      inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  }
 }
 
 /*
@@ -808,6 +810,11 @@ textarea:focus-visible {
   border-radius: 9999px;
   background-color: rgba(201, 166, 70, 0.72);
   animation: breathDot 2.8s ease-in-out infinite;
+}
+
+@keyframes breathDot {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.15); }
 }
 
 /*

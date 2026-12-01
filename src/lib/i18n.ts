@@ -74,6 +74,7 @@ type InterfaceMessages = {
   aboutPrivacyLink: string;
   aboutSupportTitle: string;
   aboutSupportBody: string;
+  aboutSupportEmail: string;
   aboutSupportLink: string;
   aboutSupportHint: string;
   aboutVersion: string;
@@ -220,7 +221,8 @@ const ja = {
   ],
   aboutPrivacyLink: "プライバシーポリシーを読む",
   aboutSupportTitle: "お問い合わせ",
-  aboutSupportBody: "不具合や質問は GitHub Issues に投稿できます。投稿は公開されます。メモの内容や個人情報は記載しないでください。",
+  aboutSupportBody: "不具合や質問は、メールか GitHub Issues でお寄せください。GitHub Issues の投稿は公開されます。メモの内容や個人情報は記載しないでください。",
+  aboutSupportEmail: "メール",
   aboutSupportLink: "GitHub Issues を開く（外部ブラウザ）",
   aboutSupportHint: "アプリのバージョン、表示言語、機種とOS、起きた操作、表示されたメッセージを任意で添えられます。",
   aboutVersion: "バージョン",
@@ -368,7 +370,8 @@ const en = {
   ],
   aboutPrivacyLink: "Read the privacy policy",
   aboutSupportTitle: "Support",
-  aboutSupportBody: "You can report problems or ask questions on GitHub Issues. Posts are public. Keep your notes and personal information private.",
+  aboutSupportBody: "Report problems or ask questions by email or on GitHub Issues. Posts on GitHub Issues are public. Keep your notes and personal information private.",
+  aboutSupportEmail: "Email",
   aboutSupportLink: "Open GitHub Issues (external browser)",
   aboutSupportHint: "If helpful, include the app version, display language, device and OS, what you did, and any message you saw.",
   aboutVersion: "Version",

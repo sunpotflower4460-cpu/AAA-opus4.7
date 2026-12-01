@@ -9,8 +9,8 @@ import { saveEveryday, useEveryday } from "./everyday";
 import { MaterialFields } from "./StylePicker";
 import type { TsuzuriCopy, TsuzuriMessage } from "./messages";
 
-export function EverydayStudio({ c, note, direction, owned, onPurchase, onStatus }: {
-  c: TsuzuriCopy; note?: Note; direction: Appearance["direction"]; owned: boolean;
+export function EverydayStudio({ c, note, direction, owned, basicOnly, onPurchase, onStatus }: {
+  c: TsuzuriCopy; note?: Note; direction: Appearance["direction"]; owned: boolean; basicOnly: boolean;
   onPurchase?: () => void; onStatus: (value: TsuzuriMessage) => void;
 }) {
   const current = useEveryday();
@@ -33,7 +33,7 @@ export function EverydayStudio({ c, note, direction, owned, onPurchase, onStatus
   }
   return (
     <>
-      <div className="ts-intro"><h1>{c.everyday}</h1>{!owned && <p>{c.paidPreview}</p>}</div>
+      <div className="ts-intro"><h1>{c.everyday}</h1>{!owned && !basicOnly && <p>{c.paidPreview}</p>}</div>
       {note && <button type="button" onClick={() => setStandard(!standard)}>{standard ? c.ownText : c.standardSample}</button>}
       <div className="ts-reader" data-texture={subdued ? "reduced" : undefined} data-dark={dark ? "yes" : undefined}>
         <BookPage appearance={prospect} text={text} />
@@ -42,8 +42,8 @@ export function EverydayStudio({ c, note, direction, owned, onPurchase, onStatus
         <summary>{c.originalBrush}</summary>
         <BookPage appearance={{ ...prospect, brush: current.brush ?? currentBrush }} text={text} />
       </details>
-      <MaterialFields value={prospect} c={c} update={setProspect} everyday />
-      <button type="button" aria-expanded={compare} onClick={() => setCompare(!compare)}>{c.comparePaper}</button>
+      <MaterialFields value={prospect} c={c} update={setProspect} everyday basicOnly={basicOnly} />
+      {!basicOnly && <button type="button" aria-expanded={compare} onClick={() => setCompare(!compare)}>{c.comparePaper}</button>}
       {compare && <div className="ts-style-grid ts-neutral-papers">
         {PAPER_IDS.map((id, index) => <div key={id}><h2>{c[PAPER_NAMES[index]]}</h2>
           <div className="ts-mini-book"><BookPage appearance={{ ...prospect, paper: id, direction: "horizontal" }} text={text} /></div></div>)}

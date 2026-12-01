@@ -100,7 +100,7 @@ const SAMPLE_BOOKS = {
   },
 } as const;
 
-export function sampleBook(id: SampleId, locale: UiLocale, c: TsuzuriCopy) {
+export function sampleBook(id: SampleId, locale: UiLocale, c: TsuzuriCopy, basicOnly = false) {
   const sample = SAMPLE_BOOKS[id];
   const appearance: Appearance = {
     ...BASIC_APPEARANCE,
@@ -110,7 +110,7 @@ export function sampleBook(id: SampleId, locale: UiLocale, c: TsuzuriCopy) {
   };
   return {
     cover: blankCover(c[sample.title]),
-    appearance,
+    appearance: basicOnly ? freeAppearance(appearance) : appearance,
     pieces: sample.passages[locale].map((body) => ({ title: "", body })),
   };
 }

@@ -60,6 +60,36 @@ it("preserves spaces and grapheme clusters when laying out a mixed horizontal li
   expect(lines.every((line) => !line.text.startsWith("\u0301") && !line.text.endsWith("\u200d"))).toBe(true);
 });
 
+it("carries a closing pair down so no column starts with a stop or a closing bracket", () => {
+  // An A6 column holds 22 characters, so the closing bracket is the first one that does not fit.
+  const body = `${"あ".repeat(21)}。」${"い".repeat(30)}`;
+  const layout = layoutPages(context, {
+    text: [{ title: "", body }], appearance: { ...BASIC_APPEARANCE, direction: "vertical" }, size: "A6", surface: "white",
+  });
+  const lines = layout.pages.flatMap((page) => page.lines).map((line) => line.text);
+  expect(lines.join("")).toBe(body);
+  expect(lines.filter((line) => /^[、。」』）]/u.test(line))).toEqual([]);
+  expect(lines.every((line) => line.length <= 22)).toBe(true);
+});
+
+it("keeps the space at a wrap point on the earlier line instead of indenting the next one", () => {
+  // An A6 line holds 19 characters in this measure, so the space after the second word overflows.
+  const body = "aaaaaaaaaa bbbbbbbb cccc";
+  const layout = layoutPages(context, {
+    text: [{ title: "", body }], appearance: BASIC_APPEARANCE, size: "A6", surface: "white",
+  });
+  const lines = layout.pages.flatMap((page) => page.lines).map((line) => line.text);
+  expect(lines).toEqual(["aaaaaaaaaa bbbbbbbb ", "cccc"]);
+});
+
+it("does not carry a lone space down when a standalone ellipsis wraps", () => {
+  const layout = layoutPages(context, {
+    text: [{ title: "", body: "aaaaaaaaaa bbbbbbbb …" }], appearance: BASIC_APPEARANCE, size: "A6", surface: "white",
+  });
+  const lines = layout.pages.flatMap((page) => page.lines).map((line) => line.text);
+  expect(lines).toEqual(["aaaaaaaaaa bbbbbbbb ", "…"]);
+});
+
 it.each(["horizontal", "vertical"] as const)("keeps a long %s cover title complete before the first body page", (direction) => {
   const title = "雨が過ぎたあとの小さな風景".repeat(30);
   const body = "この本の最初の一行。";

@@ -4,7 +4,9 @@
   font: 0.8125rem var(--font-mincho, serif);
   text-underline-offset: 4px;
 }
-.ts-note-link:hover { text-decoration: underline; }
+@media (hover: hover) {
+  .ts-note-link:hover { text-decoration: underline; }
+}
 
 .ts-book-entry {
   display: inline-flex;
@@ -27,7 +29,9 @@
   height: 1.1em;
   color: #7d633c;
 }
-.ts-book-entry:hover { border-color: #8a6e47; }
+@media (hover: hover) {
+  .ts-book-entry:hover { border-color: #8a6e47; }
+}
 .ts-book-entry:focus-visible { outline: 2px solid #6e542d; outline-offset: 3px; }
 
 .ts-dialog {
@@ -64,7 +68,8 @@
 .ts-bar::before {
   content: "";
   position: absolute;
-  inset-inline: calc(50% - 50vw);
+  /* As wide as the content plus the side padding: reaching further would add sideways overflow. */
+  inset-inline: calc(-1 * max(env(safe-area-inset-left), 16px)) calc(-1 * max(env(safe-area-inset-right), 16px));
   inset-block-end: 100%;
   block-size: max(env(safe-area-inset-top), 13px);
   background-color: var(--paper-base);
@@ -95,7 +100,9 @@
   overflow-wrap: anywhere;
 }
 .ts-inner button:disabled { opacity: 0.62; cursor: default; }
-.ts-inner button:hover:not(:disabled), .ts-inner a[href]:hover { border-color: #6e5738; }
+@media (hover: hover) {
+  .ts-inner button:hover:not(:disabled), .ts-inner a[href]:hover { border-color: #6e5738; }
+}
 .ts-inner .ts-primary { background: var(--ink); color: var(--paper-light); border-color: var(--ink); }
 .ts-inner .ts-back {
   display: inline-flex;
@@ -119,6 +126,8 @@
   outline: 2px solid #6e542d; outline-offset: 3px;
 }
 .ts-inner :is(p, pre, label, textarea, summary, dt, dd) { overflow-wrap: anywhere; }
+/* A checkbox row is one touch target; give it the same height as the buttons around it. */
+.ts-inner label:has(> input[type="checkbox"]):not(.ts-note-pick) { min-block-size: 44px; align-content: center; }
 .ts-inner pre { white-space: pre-wrap; font-family: inherit; }
 .ts-inner input:not([type="checkbox"]), .ts-inner textarea, .ts-inner select {
   display: block;
@@ -310,8 +319,10 @@
   border-inline-end: 0;
   border-inline-start: 1px solid #49362038;
 }
-.ts-inner .ts-cover-card:hover:not(:disabled) .ts-cover-board {
-  border-color: #746045a6;
+@media (hover: hover) {
+  .ts-inner .ts-cover-card:hover:not(:disabled) .ts-cover-board {
+    border-color: #746045a6;
+  }
 }
 .ts-cover-card-title {
   display: -webkit-box;
@@ -499,7 +510,7 @@
 .ts-output-pagination > span { min-inline-size: 3.4ch; text-align: center; }
 .ts-output-page-jump { display: flex; align-items: center; gap: 5px; }
 .ts-inner input.ts-output-page-input {
-  min-inline-size: 36px;
+  min-inline-size: 44px;
   inline-size: auto;
   min-block-size: 44px;
   padding: 0 3px;

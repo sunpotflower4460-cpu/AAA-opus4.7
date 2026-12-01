@@ -3,6 +3,7 @@ import {
   ALL_BRUSHES, BRUSH_NAMES, COVERS, COVER_NAMES, FORMATS, FORMAT_NAMES, PAPER_IDS, PAPER_NAMES, PRESETS, PRESET_NAMES,
   freeAppearance, sameAppearance, LETTERING_SAMPLE,
 } from "./catalog";
+import { BRUSHES } from "../lib/brushPreference";
 import { BookPage } from "./BookPage";
 import type { TsuzuriCopy, TsuzuriMessage } from "./messages";
 import type { Appearance, Cover, SavedPreset, TextSnapshot } from "./model";
@@ -20,14 +21,17 @@ export function Choice({ label, value, items, names, c, onChange }: {
   </select></label>;
 }
 
-export function MaterialFields({ value, c, update, everyday }: {
-  value: Appearance; c: TsuzuriCopy; update: (value: Appearance) => void; everyday?: boolean;
+export function MaterialFields({ value, c, update, everyday, basicOnly }: {
+  value: Appearance; c: TsuzuriCopy; update: (value: Appearance) => void; everyday?: boolean; basicOnly?: boolean;
 }) {
+  // While nothing is on sale, offer the included lettering only. A value already in use keeps its name.
+  const brushes = ALL_BRUSHES.filter((id) => !basicOnly || id === value.brush || BRUSHES.some((basic) => basic === id));
   return (
     <div className="ts-controls">
-      <Choice label={c.paper} value={value.paper} items={PAPER_IDS} names={PAPER_NAMES} c={c} onChange={(paper) => update({ ...value, paper })} />
-      <Choice label={c.brush} value={value.brush} items={ALL_BRUSHES} names={BRUSH_NAMES} c={c} onChange={(brush) => update({ ...value, brush })} />
-      {!everyday && <>
+      {!basicOnly && <Choice label={c.paper} value={value.paper} items={PAPER_IDS} names={PAPER_NAMES} c={c} onChange={(paper) => update({ ...value, paper })} />}
+      <Choice label={c.brush} value={value.brush} items={brushes} names={brushes.map((id) => BRUSH_NAMES[ALL_BRUSHES.indexOf(id)])} c={c}
+        onChange={(brush) => update({ ...value, brush })} />
+      {!everyday && !basicOnly && <>
         <Choice label={c.cover} value={value.cover} items={COVERS} names={COVER_NAMES} c={c} onChange={(cover) => update({ ...value, cover })} />
         <Choice label={c.format} value={value.format} items={FORMATS} names={FORMAT_NAMES} c={c} onChange={(format) => update({ ...value, format })} />
         <Choice label={c.ink} value={value.ink} items={["clear", "soft"]} names={["clear", "soft"]} c={c}

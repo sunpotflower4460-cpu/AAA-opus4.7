@@ -2,12 +2,14 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useI18n } from "../i18n/useI18n";
 import { PUBLIC_UI_LOCALES, type LanguagePreference } from "../i18n/locales";
 import {
+  SUPPORT_EMAIL,
   SUPPORT_ISSUES_URL,
   getAppVersionInfo,
   type AppVersionInfo,
 } from "../lib/appInfo";
 import { tsuzuriMessages } from "../tsuzuri/messages";
 import { handleModalKeyDown } from "./modalKeyboard";
+import { LicenseTexts } from "./LicenseTexts";
 
 type Props = {
   onClose: () => void;
@@ -50,6 +52,7 @@ export function AboutScreen({ onClose }: Props) {
       className="fixed inset-0 z-40 overflow-y-auto bg-paper"
       onKeyDown={(event) => handleModalKeyDown(event, onClose)}
     >
+      <div className="zanshin-status-cover zanshin-info-cover" aria-hidden="true" />
       <div className="zanshin-info-panel mx-auto flex min-h-full w-full max-w-[560px] flex-col px-gr-4">
         <header className="flex items-center justify-between gap-gr-3">
           <h2 id="zanshin-about-title" className="font-mincho text-[20px] tracking-mincho text-sumi">
@@ -66,7 +69,7 @@ export function AboutScreen({ onClose }: Props) {
         </header>
 
         <p className="mt-gr-3 text-[15px] leading-ample text-sumi">{copy.aboutLead}</p>
-        <p className="mt-gr-2"><a className="underline underline-offset-4" href="#about-privacy">{copy.aboutPrivacyLink}</a></p>
+        <p className="mt-gr-2"><a className="inline-flex min-h-[44px] items-center underline underline-offset-4" href="#about-privacy">{copy.aboutPrivacyLink}</a></p>
 
         <section className="zanshin-about-section">
           <label htmlFor={languageId} className="block text-sumi">{copy.language}</label>
@@ -93,7 +96,8 @@ export function AboutScreen({ onClose }: Props) {
         <section aria-labelledby="about-tsuzuri" className="zanshin-about-section">
           <h3 id="about-tsuzuri">{tsuzuriMessages[locale].product}</h3>
           <p>{tsuzuriMessages[locale].aboutTsuzuri}</p>
-          <p><a href={`/support${locale === "en" ? "-en" : ""}.html#font-licenses`} target="_blank" rel="noopener noreferrer">{tsuzuriMessages[locale].licenses}</a></p>
+          <LicenseTexts label={tsuzuriMessages[locale].licenses} loading={tsuzuriMessages[locale].loading}
+            failed={tsuzuriMessages[locale].licensesFailed} />
         </section>
 
         <section aria-labelledby="about-delete" className="zanshin-about-section">
@@ -119,7 +123,16 @@ export function AboutScreen({ onClose }: Props) {
           <h3 id="about-support">{copy.aboutSupportTitle}</h3>
           <p>{copy.aboutSupportBody}</p>
           <p>
-            <a href={SUPPORT_ISSUES_URL} target="_blank" rel="noopener noreferrer">
+            {copy.aboutSupportEmail}{" "}
+            {/* The address itself is the link text, so it can be read and copied without a mail app. */}
+            <a className="inline-flex min-h-[44px] items-center break-all underline underline-offset-4"
+              href={`mailto:${SUPPORT_EMAIL}`} target="_blank" rel="noopener noreferrer" dir="ltr">
+              {SUPPORT_EMAIL}
+            </a>
+          </p>
+          <p>
+            <a className="inline-flex min-h-[44px] items-center underline underline-offset-4"
+              href={SUPPORT_ISSUES_URL} target="_blank" rel="noopener noreferrer">
               {copy.aboutSupportLink}
             </a>
           </p>

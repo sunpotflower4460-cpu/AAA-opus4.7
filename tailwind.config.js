@@ -1,6 +1,8 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
+  // Touch screens keep :hover after a tap, which left buttons looking selected.
+  future: { hoverOnlyWhenSupported: true },
   theme: {
     extend: {
       colors: {

@@ -76,9 +76,11 @@ textarea:focus-visible {
     transform 220ms ease;
 }
 
-.zanshin-clear-button:hover {
-  color: rgba(31, 27, 24, 0.78);
-  background-color: rgba(255, 252, 244, 0.72);
+@media (hover: hover) {
+  .zanshin-clear-button:hover {
+    color: rgba(31, 27, 24, 0.78);
+    background-color: rgba(255, 252, 244, 0.72);
+  }
 }
 
 .zanshin-clear-button:active {
@@ -121,7 +123,12 @@ textarea:focus-visible {
   transition: opacity 260ms ease;
 }
 
-.zanshin-note-card:hover::before,
+@media (hover: hover) {
+  .zanshin-note-card:hover::before {
+    opacity: 1;
+  }
+}
+
 .zanshin-note-card:focus-visible::before {
   opacity: 1;
 }

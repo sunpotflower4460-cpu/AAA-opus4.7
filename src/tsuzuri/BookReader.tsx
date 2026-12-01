@@ -7,8 +7,8 @@ import { BookPage } from "./BookPage";
 import { tsuzuriMessages } from "./messages";
 import { bookOriginalText, editionText, type Book, type BookEdition, type Bookmark, type Library } from "./model";
 
-export function BookReader({ library, book, edition, locale, visible, onBookmark, onOutput, onOriginal, onArrange, onDelete, onHistory, onDuplicate }: {
-  library: Library; book: Book; edition: BookEdition; locale: UiLocale; visible: boolean;
+export function BookReader({ library, book, edition, locale, visible, basicOnly, onBookmark, onOutput, onOriginal, onArrange, onDelete, onHistory, onDuplicate }: {
+  library: Library; book: Book; edition: BookEdition; locale: UiLocale; visible: boolean; basicOnly: boolean;
   onBookmark: (bookmark: Bookmark) => void;
   onOutput: (kind: "basic" | "styled" | "image", passage: number, trigger: HTMLButtonElement) => void;
   onOriginal: (text: string) => void;
@@ -65,7 +65,7 @@ export function BookReader({ library, book, edition, locale, visible, onBookmark
       </div>
       <div className="ts-row">
         {onArrange && <button className="ts-text-action" type="button" onClick={onArrange}>{c.arrange}</button>}
-        {edition.appearance.format === "BK03" && <button type="button" onClick={(event) => openOutput("image", event.currentTarget)}>{c.image}</button>}
+        {edition.appearance.format === "BK03" && !basicOnly && <button type="button" onClick={(event) => openOutput("image", event.currentTarget)}>{c.image}</button>}
         {edition.appearance.format === "BK02" && <button aria-pressed={overview} type="button" onClick={() => {
           if (!overview) rememberPosition();
           setOverview(!overview);
@@ -122,8 +122,8 @@ export function BookReader({ library, book, edition, locale, visible, onBookmark
       <details>
         <summary>{c.export}</summary>
         <div className="ts-controls">
-          <button type="button" onClick={(event) => openOutput("styled", event.currentTarget)}>{c.styledPdf}</button>
-          {edition.appearance.format !== "BK03" && <button type="button" onClick={(event) => openOutput("image", event.currentTarget)}>{c.image}</button>}
+          {!basicOnly && <button type="button" onClick={(event) => openOutput("styled", event.currentTarget)}>{c.styledPdf}</button>}
+          {!basicOnly && edition.appearance.format !== "BK03" && <button type="button" onClick={(event) => openOutput("image", event.currentTarget)}>{c.image}</button>}
           <CopyTextButton label={c.copyOriginal} text={original} feedback={rescueMessages[locale]} />
           <details><summary>{c.currentPiece}</summary>
             {piece.title && <CopyTextButton label={c.copyPieceTitle} text={piece.title} feedback={rescueMessages[locale]} />}

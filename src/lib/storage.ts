@@ -768,10 +768,34 @@ export const RECOVERY_CONFLICT_SECONDARY_BACKUP_KEY_FOR_TESTING =
 export const PENDING_SAVE_KEY_FOR_TESTING = PENDING_SAVE_KEY;
 export const CORRUPT_BACKUP_KEY_FOR_TESTING = CORRUPT_BACKUP_KEY;
 
+const UNTOUCHED_DRAFT_KEY = "zanshin.notes.untouched-draft.v1";
+
+/**
+ * 何も入力していない新規下書きの ID を控える。開いたままアプリが終了した時に、次の起動で片付ける。
+ * 片付けの補助なので、控えられなくても編集や保存は止めない。
+ */
+export function rememberUntouchedDraft(id: string | null): void {
+  try {
+    if (id === null) window.localStorage.removeItem(UNTOUCHED_DRAFT_KEY);
+    else window.localStorage.setItem(UNTOUCHED_DRAFT_KEY, id);
+  } catch {
+    // 次の起動で空のメモが一件見えるだけで、文章は失われない。
+  }
+}
+
+export function readUntouchedDraft(): string | null {
+  try {
+    return window.localStorage.getItem(UNTOUCHED_DRAFT_KEY);
+  } catch {
+    return null;
+  }
+}
+
 export function eraseLocalNoteData(): void {
   const keys = [
     STORAGE_KEY, BACKUP_KEY, CONFLICT_BACKUP_KEY, SECONDARY_CONFLICT_BACKUP_KEY,
     RECOVERY_CONFLICT_BACKUP_KEY, RECOVERY_CONFLICT_SECONDARY_BACKUP_KEY, PENDING_SAVE_KEY, CORRUPT_BACKUP_KEY,
+    UNTOUCHED_DRAFT_KEY,
   ];
   for (const key of keys) window.localStorage.removeItem(key);
   if (keys.some((key) => window.localStorage.getItem(key) !== null)) throw new Error("notesErase");

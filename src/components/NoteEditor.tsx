@@ -4,7 +4,8 @@ import { isRetryableSaveFailure, type SaveResult } from "../lib/storage";
 import { useI18n } from "../i18n/useI18n";
 import { readLibrary } from "../tsuzuri/repository";
 import { tsuzuriMessages } from "../tsuzuri/messages";
-import { useEverydaySurface } from "../tsuzuri/everyday";
+import { useEveryday, useEverydaySurface } from "../tsuzuri/everyday";
+import { useBrush } from "../lib/brushPreference";
 import { countGraphemes } from "../lib/graphemes";
 import { RECOMMENDED_TITLE_LENGTH, UNDO_SECONDS } from "../lib/noteLimits";
 import { getSaveFailureMessage } from "../lib/saveFailureUi";
@@ -82,6 +83,8 @@ export function NoteEditor({
 }: Props) {
   const { copy } = useI18n();
   const everyday = useEverydaySurface(true);
+  const brush = useBrush();
+  const everydayBrush = useEveryday().brush;
   const back = backLabel ?? copy.back;
   const titleId = useId();
   const bodyId = useId();
@@ -183,12 +186,29 @@ export function NoteEditor({
   }
 
   // 題名の高さは内容に合わせて伸ばす。別の小さなスクロール枠を作らない。
+  // 入力がなくても、筆あとの変更・遅れて届く書体・画面幅の変化で折り返しは変わる。
   useLayoutEffect(() => {
     const el = titleRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight}px`;
-  }, [note.title, note.id]);
+    if (!el) return undefined;
+    const fit = () => {
+      el.style.height = "auto";
+      el.style.height = `${el.scrollHeight}px`;
+    };
+    fit();
+    let width = el.clientWidth;
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      fit();
+    });
+    observer?.observe(el);
+    const fonts: FontFaceSet | undefined = document.fonts;
+    fonts?.addEventListener("loadingdone", fit);
+    return () => {
+      observer?.disconnect();
+      fonts?.removeEventListener("loadingdone", fit);
+    };
+  }, [note.title, note.id, brush, everydayBrush]);
 
   function handleBody(event: React.ChangeEvent<HTMLTextAreaElement>) {
     onChange({ body: event.target.value });

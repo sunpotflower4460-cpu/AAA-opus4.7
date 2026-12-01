@@ -64,7 +64,7 @@ Zanshin is free and has no ads or sign-up. Your notes stay on your device.
 
 ## App Review Notes
 
-Zanshin is a free, offline iPhone writing app. You can start on a fresh install without an account. The optional support link opens GitHub Issues in the external browser. This release offers a basic book, basic PDF and local backup. In-app purchase is disabled in this build.
+Zanshin is a free, offline iPhone writing app. You can start on a fresh install without an account. The support section shows a contact email and an optional link to GitHub Issues in the external browser. This release offers a basic book, basic PDF and local backup. In-app purchase is disabled in this build.
 
 1. Open About this app (「このアプリについて」) and set Language (「言語」) to English if desired. Read the privacy policy opens the policy in the app.
 2. Tap New note (「メモを書く」), enter a title and some text, and wait for Saved (「保存済み」). Tap Back to notes, reopen the note, and switch between Horizontal and Vertical. Edit and pin the note or search for it from the list.

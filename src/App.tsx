@@ -18,6 +18,8 @@ import {
   loadNotes,
   NOTES_STORAGE_KEY,
   readPrimaryForReview,
+  readUntouchedDraft,
+  rememberUntouchedDraft,
   saveNotes,
 } from "./lib/storage";
 import type { LoadResult, SaveResult } from "./lib/storage";
@@ -124,6 +126,12 @@ function NotesApp() {
   const [nativeRecoveryInitiallyRequired] = useState(
     () => isNativeDurableSnapshotAvailable(),
   );
+  // 前回、何も書かない新規下書きを開いたまま終了した時の ID。
+  // 画面が一つだけのアプリ版に限る。別タブで開いている下書きは消さない。
+  const [orphanDraftId] = useState(
+    () => (nativeRecoveryInitiallyRequired ? readUntouchedDraft() : null),
+  );
+  const orphanCheckedRef = useRef(false);
 
   const [notes, setNotes] = useState<Note[]>(initialLoad.notes);
   const [view, setView] = useState<View>({ kind: "list" });
@@ -131,6 +139,7 @@ function NotesApp() {
   // 既存メモが空であることとは別の概念で、入力後に消したメモは含まない。
   const [untouchedDraftId, setUntouchedDraftId] = useState<string | null>(null);
   const listRestoreRef = useRef<ListRestore | null>(null);
+  const draftMarkerRef = useRef<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [monetization, setMonetization] = useState<MonetizationState>(() =>
     loadMonetizationState(),
@@ -502,7 +511,7 @@ function NotesApp() {
     setNativeRecoveryStatus("checking");
 
     const nativeResult = await readNativeDurableSnapshot();
-    if (!mountedRef.current || nativeRecoveryProbeIdRef.current != probeId) return;
+    if (!mountedRef.current || nativeRecoveryProbeIdRef.current !== probeId) return;
 
     const primaryHealth = getNotesPrimaryHealth();
     const screenRecoveryCandidate = screenRecoveryCandidateRef.current;
@@ -957,6 +966,26 @@ function NotesApp() {
     };
   }, [clearPersistTimer]);
 
+  useEffect(() => {
+    if (draftMarkerRef.current === untouchedDraftId) return;
+    draftMarkerRef.current = untouchedDraftId;
+    rememberUntouchedDraft(untouchedDraftId);
+  }, [untouchedDraftId]);
+
+  // 端末内の確認が済み、保存を再開できる状態になってから、閉じた時と同じ手順で取り除く。
+  useEffect(() => {
+    if (!orphanDraftId || orphanCheckedRef.current || nativeRecoveryStatus !== "idle") return;
+    if (saveGuardRef.current || externalConflictRef.current) return;
+    orphanCheckedRef.current = true;
+    if (draftMarkerRef.current === null) rememberUntouchedDraft(null);
+    const orphan = latestNotesRef.current.find((note) => note.id === orphanDraftId);
+    const untouched = orphan && orphan.title === "" && orphan.body === "" && !orphan.isFavorite &&
+      orphan.createdAt === orphan.updatedAt;
+    if (untouched && markNotesDirty()) {
+      setNotes((prev) => prev.filter((note) => note.id !== orphanDraftId));
+    }
+  }, [orphanDraftId, nativeRecoveryStatus, externalConflict, markNotesDirty]);
+
   const createNote = useCallback(() => {
     if (!markNotesDirty()) return;
     // 検索語はここでは捨てない。何も書かずに戻った時は、元の検索結果・位置へ戻す（R15 / D06）。
@@ -1206,12 +1235,15 @@ function NotesApp() {
             (el) => el.dataset.noteId === target.cardId,
           ) ?? null)
         : null;
+      // 元の位置へ戻し、対象カードが画面の外にある時だけ中央へ寄せる。
+      // 常に寄せると、見えているカードへ戻るだけで一覧がずれる。
+      window.scrollTo(0, target.scrollY);
       if (card) {
         card.focus({ preventScroll: true });
+        const { top, bottom } = card.getBoundingClientRect();
+        const offscreen = bottom <= 0 || top >= window.innerHeight;
         // 位置の復元は補助。API が無い環境でも、戻る操作そのものを失敗させない。
-        if (typeof card.scrollIntoView === "function") card.scrollIntoView({ block: "center" });
-      } else {
-        window.scrollTo(0, target.scrollY);
+        if (offscreen && typeof card.scrollIntoView === "function") card.scrollIntoView({ block: "center" });
       }
     });
     return () => window.cancelAnimationFrame(frame);

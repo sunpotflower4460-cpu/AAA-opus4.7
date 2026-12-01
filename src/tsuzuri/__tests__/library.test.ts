@@ -169,7 +169,8 @@ describe("transactional library and restore", () => {
     const plan = planRestore([current], existing, archive);
     expect(validLibrary(plan.library)).toBe(true);
     expect(plan.library.books).toHaveLength(2);
-    expect(plan.library.presets).toHaveLength(2);
+    // The saved style is the same on both sides, so it is not added twice.
+    expect(plan.library.presets).toHaveLength(1);
     expect(plan.library.drafts).toHaveLength(2);
     expect(plan.library.drafts[1].passages[0].localNoteId).not.toBe(note.id);
     expect(plan.library.drafts[1].passages[0].sourceBase?.origin?.id).toBe(note.id);
@@ -182,6 +183,53 @@ describe("transactional library and restore", () => {
     expect((await readLibraryRecords()).restore).toBeUndefined();
     expect(loadNotes().notes).toEqual(synced);
     expect(makeArchive(synced, plan.library)).not.toHaveProperty("entitlement");
+  });
+
+  it("adds only the books and drafts that differ from the ones already here", () => {
+    const first = bindDraft(emptyLibrary(), blankDraft("horizontal", note)).library;
+    const both = bindDraft(first, blankDraft("vertical", { ...note, id: "second", title: "二冊目" })).library;
+    both.drafts = [blankDraft("horizontal", note)];
+    const notes = [note, { ...note, id: "second", title: "二冊目" }];
+    const archive = readArchive(JSON.stringify(makeArchive(notes, both)));
+    const [changed, untouched] = both.books;
+
+    // Reading further moves the bookmark; editing a book changes what it contains.
+    const local = {
+      ...both,
+      books: both.books.map((book) => book.id === untouched.id
+        ? { ...book, bookmark: { passageId: both.editions.find((item) => item.id === book.editionId)!.passages[0].id, offset: 0, progress: 0.5 } }
+        : book),
+      editions: both.editions.map((edition) => edition.bookId === changed.id
+        ? { ...edition, cover: { ...edition.cover, title: "この端末で直した題" } } : edition),
+    };
+    const plan = planRestore(notes, local, archive);
+
+    expect(validLibrary(plan.library)).toBe(true);
+    expect(plan.addedBooks).toBe(1);
+    expect(plan.addedNotes).toBe(0);
+    expect(plan.library.books).toHaveLength(3);
+    expect(plan.library.books.slice(0, 2)).toEqual(local.books);
+    expect(plan.journal.bookIds).toEqual([plan.library.books[2].id]);
+    expect(plan.library.drafts).toEqual(local.drafts);
+    expect(plan.journal.draftIds).toEqual([]);
+  });
+
+  it("adds nothing when the same backup is restored a second time", () => {
+    const library = bindDraft(emptyLibrary(), blankDraft("horizontal", note)).library;
+    library.drafts = [blankDraft("vertical", note)];
+    library.presets = [{ id: "saved", name: "任意", appearance: library.editions[0].appearance }];
+    const archive = readArchive(JSON.stringify(makeArchive([note], library)));
+    const edited = [{ ...note, body: "Locally edited" }];
+
+    const once = planRestore(edited, emptyLibrary(), archive);
+    expect(once.addedNotes).toBe(1);
+    // Writing something new must not make the next restore copy everything again.
+    const grown = { ...once.library, drafts: [...once.library.drafts, blankDraft("horizontal")] };
+    const twice = planRestore(once.journal.nextNotes, grown, archive);
+
+    expect(twice).toMatchObject({ addedNotes: 0, addedBooks: 0, conflicts: 0 });
+    expect(twice.library).toEqual(grown);
+    expect(validLibrary(twice.library)).toBe(true);
   });
 
   it("does not apply note writes from a restore plan that is no longer active", async () => {

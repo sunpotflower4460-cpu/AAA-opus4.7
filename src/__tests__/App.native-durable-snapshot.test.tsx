@@ -106,6 +106,58 @@ describe("App native durable snapshot", () => {
     act(() => root?.render(<App />));
   }
 
+  it("何も書かない新規下書きを開いたまま終了すると、次の起動で空のメモを残さない", async () => {
+    const kept = [makeNote(), makeNote({ id: "emptied", title: "", body: "", updatedAt: "2026-08-29T00:00:00.000Z" })];
+    storage._store[STORAGE_KEY_FOR_TESTING] = JSON.stringify(kept);
+    durable.read.mockResolvedValue({ status: "available", notes: kept });
+    renderApp();
+    await flushPromises();
+
+    act(() => click(findButton(container, copy.newNote)));
+    act(() => vi.advanceTimersByTime(1_000));
+    await flushPromises();
+    const withDraft = JSON.parse(storage._store[STORAGE_KEY_FOR_TESTING]) as Note[];
+    expect(withDraft).toHaveLength(3);
+
+    // 強制終了に当たる。閉じる操作を通らずに、画面を作り直す。
+    act(() => root?.unmount());
+    durable.read.mockResolvedValue({ status: "available", notes: withDraft });
+    renderApp();
+    await flushPromises();
+    act(() => vi.advanceTimersByTime(1_000));
+    await flushPromises();
+
+    expect(JSON.parse(storage._store[STORAGE_KEY_FOR_TESTING]) as Note[]).toEqual(kept);
+    expect(durable.persist).toHaveBeenLastCalledWith(kept);
+    expect(container.querySelectorAll("[data-note-id]")).toHaveLength(2);
+  });
+
+  it("書いた新規メモは、開いたまま終了しても次の起動で残る", async () => {
+    renderApp();
+    await flushPromises();
+
+    act(() => click(findButton(container, copy.newNote)));
+    act(() => vi.advanceTimersByTime(1_000));
+    const body = container.querySelector<HTMLTextAreaElement>("textarea.writing-textarea")!;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(body, "残す一文");
+      body.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    act(() => vi.advanceTimersByTime(1_000));
+    await flushPromises();
+    const written = JSON.parse(storage._store[STORAGE_KEY_FOR_TESTING]) as Note[];
+
+    act(() => root?.unmount());
+    durable.read.mockResolvedValue({ status: "available", notes: written });
+    renderApp();
+    await flushPromises();
+    act(() => vi.advanceTimersByTime(1_000));
+    await flushPromises();
+
+    expect(JSON.parse(storage._store[STORAGE_KEY_FOR_TESTING]) as Note[]).toEqual(written);
+    expect(container.textContent).toContain("残す一文");
+  });
+
   it("localStorage primary消失時はnative snapshotを画面に復元候補として表示し自動上書きしない", async () => {
     const recovered = [makeNote({ title: "nativeから救出" })];
     durable.read.mockResolvedValue({ status: "available", notes: recovered });

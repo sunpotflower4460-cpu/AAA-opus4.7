@@ -5,6 +5,7 @@ import { useI18n } from "../i18n/useI18n";
 import type { UiLocale } from "../i18n/locales";
 import type { Note } from "../types/note";
 import { BookPage } from "./BookPage";
+import { requiresPurchase } from "./catalog";
 import { BASIC_APPEARANCE, adoptSource, passageFromNote, pieceText, type BookDraft, type Cover, type DraftPassage } from "./model";
 import { tsuzuriMessages, type TsuzuriCopy } from "./messages";
 import { preserveUneditedText } from "./originalText";
@@ -89,9 +90,9 @@ function movePassage(draft: BookDraft, index: number, delta: number) {
 
 const coverDetails: Array<keyof Cover> = ["author", "date", "front", "after", "detail", "address", "closing"];
 
-export function DraftStudio({ draft, notes, locale, update, selectMore, onBind, saving, paidState, children }: {
+export function DraftStudio({ draft, notes, locale, update, selectMore, onBind, saving, paidState, basicOnly, children }: {
   draft: BookDraft; notes: Note[] | null; locale: UiLocale; update: (draft: BookDraft) => void;
-  selectMore: () => void; onBind: (thenExport: boolean) => void; saving: boolean; paidState?: string;
+  selectMore: () => void; onBind: (thenExport: boolean) => void; saving: boolean; paidState?: string; basicOnly: boolean;
   children?: React.ReactNode;
 }) {
   const c = tsuzuriMessages[locale];
@@ -120,17 +121,18 @@ export function DraftStudio({ draft, notes, locale, update, selectMore, onBind, 
         </div>
       </div>
       {paidState && <div className="ts-controls"><p role="status">{paidState}</p>
-        <button type="button" onClick={resetStyle}>{c.useFree}</button>
+        {/* Returning to the basic style only helps when the style is what blocks saving. */}
+        {requiresPurchase(a) && <button type="button" onClick={resetStyle}>{c.useFree}</button>}
       </div>}
       {draft.passages[0] && <div className="ts-draft-preview"><BookPage appearance={a} text={draft.passages[0]} cover={draft.cover} /></div>}
       {children}
       <details>
-        <summary>{c.options}</summary>
+        <summary>{basicOnly ? c.optionsBasic : c.options}</summary>
         <div className="ts-controls">
           {coverDetails.map((key) => <label key={key}>{c[key]}
             <textarea rows={1} dir="auto" lang="" value={draft.cover[key]} onChange={(event) => updateCover(key, event.target.value)} />
           </label>)}
-          <MaterialFields value={a} c={c} update={(appearance) => update({ ...draft, appearance })} />
+          <MaterialFields value={a} c={c} basicOnly={basicOnly} update={(appearance) => update({ ...draft, appearance })} />
           <label>{c.direction}<select aria-label={c.direction} value={a.direction} onChange={(event) => {
             const direction = event.target.value as typeof a.direction;
             update({ ...draft, appearance: { ...a, direction } });
@@ -140,7 +142,7 @@ export function DraftStudio({ draft, notes, locale, update, selectMore, onBind, 
           <label>{c.binding}<select aria-label={c.binding} value={a.binding} onChange={(event) => update({ ...draft, appearance: { ...a, binding: event.target.value as typeof a.binding } })}>
             <option value="left">{c.left}</option><option value="right">{c.right}</option>
           </select></label>
-          {!paidState && <button type="button" onClick={resetStyle}>{c.useFree}</button>}
+          {!paidState && !basicOnly && <button type="button" onClick={resetStyle}>{c.useFree}</button>}
         </div>
       </details>
       <details>

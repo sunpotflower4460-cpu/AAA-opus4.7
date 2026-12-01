@@ -204,6 +204,7 @@
         "aboutPrivacyLink",
         "aboutSupportTitle",
         "aboutSupportBody",
+        "aboutSupportEmail",
         "aboutSupportLink",
         "aboutSupportHint",
         "aboutVersion",
@@ -211,7 +212,7 @@
         "aboutVersionDev"
       ],
       "review": "needs-review",
-      "fingerprint": "63d01af0a21e03f11b2ba05012c8f0636134dda29a63f75181e552a11fbc9123",
+      "fingerprint": "9185fecbad8ede2b3a4e51173e8805a9d9740b645269bb9abe018722d1174710",
       "evidence": null,
       "sources": [
         "public/privacy.html",
@@ -246,6 +247,7 @@
         "tsuzuri.restoreDetails",
         "tsuzuri.confirmRestore",
         "tsuzuri.restoreDone",
+        "tsuzuri.restoreReplanned",
         "tsuzuri.restoreIncomplete",
         "tsuzuri.resumeRestore",
         "tsuzuri.invalidArchive",
@@ -266,7 +268,7 @@
         "tsuzuri.keepLocalEdition"
       ],
       "review": "needs-review",
-      "fingerprint": "96f341ec875106297f418e092c93794f9bf6b4ef56d200e9b69e748fb30edb81",
+      "fingerprint": "6df1651b3e961b0e834b5354dc1d94bb8318894b97996ca4461f7a800434e504",
       "evidence": null
     },
     {
@@ -281,6 +283,7 @@
         "tsuzuri.freeLimit",
         "tsuzuri.paidPreview",
         "tsuzuri.previewOnly",
+        "tsuzuri.oneBook",
         "tsuzuri.purchaseInfo",
         "tsuzuri.purchase",
         "tsuzuri.restorePurchase",
@@ -299,7 +302,7 @@
         "tsuzuri.aboutTsuzuri"
       ],
       "review": "needs-review",
-      "fingerprint": "86605a6395a24ba43173fbd3574be2149f3eb9eb90758c3edd09cbb3ff1dd1e2",
+      "fingerprint": "04b2d11625f28642e836235eeaf7ae82daeb00c44fde80b85a15a89ea44da5e4",
       "evidence": null
     },
     {
@@ -323,6 +326,8 @@
         "tsuzuri.libraryBooks",
         "tsuzuri.resumeDraft",
         "tsuzuri.discardDraft",
+        "tsuzuri.discardDraftHint",
+        "tsuzuri.confirmDiscardDraft",
         "tsuzuri.draftSaved",
         "tsuzuri.selectTitle",
         "tsuzuri.selectHint",
@@ -501,7 +506,10 @@
         "tsuzuri.presets",
         "tsuzuri.deletePreset",
         "tsuzuri.licenses",
+        "tsuzuri.licensesFailed",
         "tsuzuri.everyday",
+        "tsuzuri.everydayBasic",
+        "tsuzuri.optionsBasic",
         "tsuzuri.applyEveryday",
         "tsuzuri.applyWriting",
         "tsuzuri.everydaySaved",
@@ -512,7 +520,7 @@
         "tsuzuri.keepBooks"
       ],
       "review": "needs-review",
-      "fingerprint": "364bad02f86970b8749b4c0d76d4fc95aeda83eaab523f6e4ed553995354a5c9",
+      "fingerprint": "5976b2267194b9f98c828865df5b544a5507e93dc0c3be1c75fd1a57dc800861",
       "evidence": null
     }
   ]

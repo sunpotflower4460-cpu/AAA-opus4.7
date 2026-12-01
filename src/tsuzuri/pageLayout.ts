@@ -86,13 +86,20 @@ function* splitLine(text: string, fits: (line: string) => boolean) {
   }
   let line = "";
   for (const part of lineParts(text, fits)) {
-    if (line && !fits(line + part)) {
+    // Spaces at a wrap point stay on the earlier line, so they never indent the next one.
+    if (line && !fits(line + part) && !/^\s+$/u.test(part)) {
       const segments = [...graphemeSegments(line)];
-      const last = segments[segments.length - 1];
-      if (last && last.index > 0 && (NO_START.test(part) || NO_END.test(last.segment)) && fits(last.segment + part)) {
-        yield line.slice(0, last.index);
-        line = last.segment + part;
-        continue;
+      let cut = segments.length - 1;
+      if (NO_START.test(part) || NO_END.test(segments[cut].segment)) {
+        // Carry characters down until neither side of the break is prohibited, as with "。」".
+        while (cut > 0 && (NO_START.test(segments[cut].segment) || NO_END.test(segments[cut - 1].segment))) cut--;
+        const from = segments[cut].index;
+        // Carrying only a space would indent the next line, so that break is left as it is.
+        if (from > 0 && !/^\s/u.test(line.slice(from)) && fits(line.slice(from) + part)) {
+          yield line.slice(0, from);
+          line = line.slice(from) + part;
+          continue;
+        }
       }
       yield line;
       line = "";

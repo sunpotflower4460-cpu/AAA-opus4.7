@@ -497,7 +497,6 @@ body::after {
   opacity: 0.22;
 }
 
-
 /* ───────── 4. 読み返しの文書構造（R01 / R31 / R12） ─────────
  *
  * 以前は .read-mode-paper 自体が display:flex + writing-mode:vertical-rl だった。
@@ -862,12 +861,50 @@ textarea.note-title-input {
 
 /* Language settings and recovery use the same safe-area inset. */
 .zanshin-info-panel {
-  padding-top: max(21px, env(safe-area-inset-top));
+  /* Leave room for the focus ring of the first control below the status bar cover. */
+  padding-top: calc(max(21px, env(safe-area-inset-top)) + 6px);
   padding-bottom: max(21px, env(safe-area-inset-bottom));
 }
 
 .zanshin-about-entry {
   margin-left: auto;
+}
+
+/* Scrolled text passes under the status bar and Dynamic Island; keep plain paper there. */
+.zanshin-status-cover {
+  position: fixed;
+  z-index: 15;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: env(safe-area-inset-top, 0px);
+  /* Frosted like a system bar, so it blends with the textured page behind it. */
+  background: rgba(248, 242, 230, 0.55);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent);
+  mask-image: linear-gradient(to bottom, #000 72%, transparent);
+  pointer-events: none;
+}
+/* The information screens are plain paper, so an opaque cover matches them exactly. */
+.zanshin-info-cover {
+  background: #FBF8F1;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* Bundled licences, read inside the app. */
+.zanshin-licenses summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.zanshin-licenses pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.6;
 }
 
 .zanshin-screen-bar > div {

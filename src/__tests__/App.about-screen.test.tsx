@@ -90,6 +90,8 @@ describe("このアプリについて", () => {
     expect(text).not.toMatch(/第三者.*(SDK|ＳＤＫ).*(ない|なし|一切)/);
     const policyLink = find(container, copy.aboutPrivacyLink) as HTMLAnchorElement;
     expect(container.querySelector(policyLink.hash)?.textContent).toBe(copy.aboutPrivacyTitle);
+    const mail = find(container, "forestinfarm@outlook.jp") as HTMLAnchorElement;
+    expect(mail.getAttribute("href")).toBe("mailto:forestinfarm@outlook.jp");
     const link = find(container, copy.aboutSupportLink) as HTMLAnchorElement;
     expect(link.href).toContain("github.com");
     expect(link.rel).toContain("noopener");
