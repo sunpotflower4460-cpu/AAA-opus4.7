@@ -1,6 +1,7 @@
 import { useSyncExternalStore, type CSSProperties } from "react";
 import { readDisplaySetting, writeDisplaySetting } from "../lib/displayStorage";
-import { brushFamily, paperId, paperTexture, PAPERS } from "./catalog";
+import { notePaperPosition } from "../lib/inkJitter";
+import { brushFamily, paperGrain, paperId, paperTexture, PAPERS } from "./catalog";
 
 const KEY = "zanshin.prefs.everyday-materials.v1";
 export type Everyday = { paper: string; brush: string | null; write: boolean; subdued: boolean; dark: boolean };
@@ -50,17 +51,19 @@ export function clearEverydayBrush(): boolean {
   return saved;
 }
 
-export function useEverydaySurface(writing: boolean) {
+export function useEverydaySurface(writing: boolean, noteId: string) {
   const prefs = useEveryday();
   const paper = PAPERS[paperId(prefs.paper)];
   const texture = paperTexture(prefs.paper);
   const useBrush = prefs.brush && (!writing || prefs.write);
-  const applyPaper = !!texture || prefs.subdued || prefs.dark;
+  const showTexture = !prefs.subdued && !prefs.dark;
   const style = {
+    "--note-paper-position": notePaperPosition(noteId),
     "--ts-everyday-paper": prefs.dark ? "#262320" : paper.ground,
     "--ts-everyday-ink": prefs.dark ? "#fff8e8" : paper.ink,
-    "--ts-everyday-texture": texture && !prefs.subdued && !prefs.dark ? `url("${texture}")` : "none",
+    "--ts-everyday-grain": showTexture ? `url("${paperGrain(prefs.paper)}")` : "none",
+    "--ts-everyday-texture": texture && showTexture ? `url("${texture}")` : "none",
     "--font-brush": useBrush ? brushFamily(prefs.brush!) : undefined,
   } as CSSProperties;
-  return { "data-ts-everyday": applyPaper ? "" : undefined, style };
+  return { "data-ts-everyday": texture || !showTexture ? "" : undefined, style };
 }

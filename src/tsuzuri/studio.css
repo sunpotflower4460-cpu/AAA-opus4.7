@@ -32,6 +32,8 @@
 
 .ts-dialog {
   --ts-primary-ink: #34382d;
+  --ts-left-padding: max(env(safe-area-inset-left), 16px);
+  --ts-right-padding: max(env(safe-area-inset-right), 16px);
   --ts-bottom-padding: max(env(safe-area-inset-bottom), 34px);
   position: fixed;
   z-index: 90;
@@ -40,11 +42,11 @@
   overscroll-behavior: contain;
   scroll-padding-block-start: calc(max(env(safe-area-inset-top), 13px) + 64px);
   background-color: var(--paper-base);
-  background-image: var(--phase32-fibers-page), var(--zanshin-paper-light);
-  background-size: 640px 640px, auto;
+  background-image: var(--washi-grain), var(--zanshin-paper-light);
+  background-size: 512px 512px, auto;
   color: var(--ink);
-  padding: max(env(safe-area-inset-top), 13px) max(env(safe-area-inset-right), 16px)
-    var(--ts-bottom-padding) max(env(safe-area-inset-left), 16px);
+  padding: max(env(safe-area-inset-top), 13px) var(--ts-right-padding)
+    var(--ts-bottom-padding) var(--ts-left-padding);
   outline: none;
 }
 .ts-inner { width: min(100%, 40rem); margin-inline: auto; display: grid; gap: 21px; }
@@ -64,12 +66,14 @@
 .ts-bar::before {
   content: "";
   position: absolute;
-  inset-inline: calc(50% - 50vw);
+  /* Match the dialog's content box when the engine reserves a scrollbar gutter. */
+  left: calc(0px - var(--ts-left-padding));
+  right: calc(0px - var(--ts-right-padding));
   inset-block-end: 100%;
   block-size: max(env(safe-area-inset-top), 13px);
   background-color: var(--paper-base);
-  background-image: var(--phase32-fibers-page), var(--zanshin-paper-light);
-  background-size: 640px 640px, auto;
+  background-image: var(--washi-grain), var(--zanshin-paper-light);
+  background-size: 512px 512px, auto;
   pointer-events: none;
 }
 .ts-intro { display: grid; gap: 8px; margin-block: 13px; }
@@ -229,9 +233,6 @@
 }
 .ts-draft-actions { gap: 8px 13px; }
 .ts-draft-preview .ts-paper { box-shadow: 0 8px 18px #3e322317; }
-.ts-draft-preview .ts-paper[data-paper="washi"] .ts-paper-texture {
-  background: var(--phase32-fibers-card) center/540px 540px;
-}
 .ts-draft-preview .ts-cover { padding-block: 0 13px; border-block-end-color: color-mix(in srgb, currentColor 26%, transparent); }
 .ts-shelf-section {
   display: grid;
@@ -283,8 +284,11 @@
   background-color: var(--book-ground);
   background-image:
     linear-gradient(123deg, #fff9e626, transparent 42%, #37271913),
-    var(--book-texture, var(--phase32-fibers-card));
-  background-size: cover;
+    var(--book-fibers),
+    var(--book-texture, none);
+  background-size: auto, var(--washi-grain-size) var(--washi-grain-size), cover;
+  background-repeat: no-repeat, repeat, no-repeat;
+  background-position: center, 74px 112px, center;
   box-shadow: inset 0 1px 0 #fffdf580, inset 0 -1px 0 #5e402611;
 }
 .ts-cover-board::before {
@@ -401,12 +405,16 @@
 
 .ts-paper {
   position: relative; isolation: isolate; background: var(--book-ground, #fbf8ef); color: var(--book-ink, #27231e);
-  border: 1px solid #b19f806b; box-shadow: 0 12px 28px #3e322321;
+  border: 1px solid #b19f806b;
+  box-shadow: inset 1px 1px 0 #ffffff35, inset -1px -1px 0 #765a3819, 1px 5px 14px #3e32231e;
   padding: clamp(13px, 5vw, 34px); min-width: 0;
 }
 .ts-paper-texture {
   pointer-events: none; position: absolute; inset: 0; z-index: -1;
-  background-image: repeating-linear-gradient(115deg, transparent 0 4px, rgba(var(--book-grain), .032) 4px 4.5px, transparent 4.5px 11px);
+  background-image: var(--book-fibers), var(--book-texture, none);
+  background-position: var(--book-fiber-position), center;
+  background-size: var(--washi-grain-size) var(--washi-grain-size), 100% 100%;
+  background-repeat: repeat, no-repeat;
 }
 .ts-cover { display: grid; gap: 8px; position: relative; padding: 13px 0 21px; margin-bottom: 13px; border-bottom: 1px solid currentColor; }
 .ts-cover h2, .ts-reading h3 { font-family: var(--book-brush); font-weight: 500; white-space: pre-wrap; }
@@ -422,7 +430,10 @@
 .ts-reading[data-direction="vertical"] .read-upright-latin { text-orientation: upright; }
 .ts-last-line { display: inline-block; inline-size: 0; block-size: 1em; }
 .ts-reader[data-texture="reduced"] .ts-paper-texture, .ts-reader[data-dark="yes"] .ts-paper-texture { opacity: 0; }
-.ts-reader[data-dark="yes"] .ts-paper { background: #262320; color: #fff8e8; }
+.ts-reader[data-dark="yes"] .ts-paper {
+  --book-ground: #262320 !important;
+  --book-ink: #fff8e8 !important;
+}
 .ts-book-aside { padding: 13px; }
 .ts-fold-overview { display: flex; overflow: auto; gap: 4px; scroll-snap-type: inline proximity; }
 .ts-fold-overview button { flex: 0 0 10rem; min-height: 13rem; scroll-snap-align: start; display: grid; align-content: start; gap: 13px; }
@@ -687,9 +698,6 @@
 @font-face { font-family: "Tsuzuri-BR03"; src: url("/fonts/tsuzuri/ZenKurenaido-Regular.ttf") format("truetype"); font-display: swap; }
 @font-face { font-family: "Tsuzuri-BR04"; src: url("/fonts/tsuzuri/Yomogi-Regular.ttf") format("truetype"); font-display: swap; }
 
-.ts-paper:not([data-paper="washi"]) .ts-paper-texture {
-  background: var(--book-texture) center/100% 100% no-repeat;
-}
 .ts-paper[data-ink="soft"] .ts-reading { color: color-mix(in srgb, var(--book-ink) 87%, var(--book-ground)); }
 .ts-paper[data-cover-direction="vertical"] .ts-cover h2 {
   writing-mode: vertical-rl; justify-self: end; max-height: 12rem; overflow: auto;
@@ -713,15 +721,22 @@
 .ts-neutral-papers .ts-paper-texture { filter: grayscale(1); }
 .editor-paper[data-ts-everyday] {
   background-color: var(--ts-everyday-paper) !important;
-  background-image: var(--ts-everyday-texture) !important;
-  background-repeat: no-repeat !important;
-  background-size: 100% 100% !important;
+  background-image: var(--ts-everyday-grain), var(--ts-everyday-texture) !important;
+  background-repeat: repeat, no-repeat !important;
+  background-size: var(--washi-grain-size) var(--washi-grain-size), 100% 100% !important;
   background-blend-mode: normal !important;
 }
 .editor-paper[data-ts-everyday] :is(.note-title-input, .writing-textarea, .reading-prose, .reading-paragraph, .read-mode-title,
   .read-mode-body, .zanshin-date-stamp, .zanshin-date-stamp *) {
   color: var(--ts-everyday-ink) !important;
   text-shadow: none;
+}
+.editor-paper[data-ts-everyday] :is(.note-title-input, .writing-textarea) {
+  caret-color: var(--ts-everyday-ink);
+}
+.editor-paper[data-ts-everyday] :is(.note-title-input, .writing-textarea)::placeholder {
+  color: var(--ts-everyday-ink) !important;
+  opacity: 0.72 !important;
 }
 .ts-draft-fields { display: grid; gap: 21px; }
 .ts-retained-view:not([hidden]) { display: contents; }

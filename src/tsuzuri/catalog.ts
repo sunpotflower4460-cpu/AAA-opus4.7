@@ -4,15 +4,15 @@ import type { TsuzuriCopy } from "./messages";
 import { BASIC_APPEARANCE, blankCover, type Appearance } from "./model";
 
 export const PAPERS = {
-  washi: { ground: "#fbf8ef", ink: "#27231e", rgb: "93,77,51" },
-  PA01: { ground: "#f5f4ee", ink: "#272724", rgb: "107,116,123" },
-  PA02: { ground: "#f5ecd7", ink: "#2b221b", rgb: "83,61,44" },
-  PA03: { ground: "#fbfaf5", ink: "#252620", rgb: "89,91,70" },
-  PA04: { ground: "#efe9d9", ink: "#352821", rgb: "91,69,56" },
-  PA05: { ground: "#f8f2df", ink: "#2e261c", rgb: "145,103,44" },
-  PA06: { ground: "#f1e3c8", ink: "#312217", rgb: "108,69,37" },
-  PA07: { ground: "#edeedf", ink: "#27291e", rgb: "87,103,75" },
-  PA08: { ground: "#33302d", ink: "#f8f2dd", rgb: "250,239,213" },
+  washi: { ground: "#fbf8ef", ink: "#27231e" },
+  PA01: { ground: "#f5f4ee", ink: "#272724" },
+  PA02: { ground: "#f5ecd7", ink: "#2b221b" },
+  PA03: { ground: "#fbfaf5", ink: "#252620" },
+  PA04: { ground: "#efe9d9", ink: "#352821" },
+  PA05: { ground: "#f8f2df", ink: "#2e261c" },
+  PA06: { ground: "#f1e3c8", ink: "#312217" },
+  PA07: { ground: "#edeedf", ink: "#27291e" },
+  PA08: { ground: "#33302d", ink: "#f8f2dd" },
 } as const;
 
 export const BRUSH_FILES = {
@@ -68,6 +68,17 @@ export function brushFamily(brush: string, output = false): string {
 export function paperTexture(id: string): string | undefined {
   const paper = paperId(id);
   return paper === "washi" ? undefined : `/papers/tsuzuri/${paper}.png`;
+}
+
+// Keep this tile size in step with --washi-grain-size on the reading surface.
+export const WASHI_GRAIN_SIZE = 432;
+
+export function paperGrain(id: string): string {
+  return id === "PA08" ? "/papers/washi/kozo-sumi.png" : "/papers/washi/kozo.png";
+}
+
+export function paperGrainOffset(page: number) {
+  return [(page * 97) % WASHI_GRAIN_SIZE, (page * 131) % WASHI_GRAIN_SIZE] as const;
 }
 
 export const PAPER_NAMES = ["paperWashi", "paper01", "paper02", "paper03", "paper04", "paper05", "paper06", "paper07", "paper08"] as const;

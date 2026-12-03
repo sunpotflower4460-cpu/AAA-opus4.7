@@ -89,7 +89,7 @@ export function BookReader({ library, book, edition, locale, visible, onBookmark
         ) : (
           <>
             {index === 0 && edition.cover.front && <pre className="ts-book-aside" dir="auto" lang="">{edition.cover.front}</pre>}
-            <BookPage text={piece} appearance={{ ...edition.appearance, direction: mode }} viewport={pane} cover={index === 0 ? edition.cover : undefined} />
+            <BookPage text={piece} appearance={{ ...edition.appearance, direction: mode }} viewport={pane} pageIndex={index} cover={index === 0 ? edition.cover : undefined} />
             {index === pieces.length - 1 && (edition.cover.closing || edition.cover.after) && <pre className="ts-book-aside" dir="auto" lang="">{[edition.cover.closing, edition.cover.after].filter(Boolean).join("\n\n")}</pre>}
           </>
         )}

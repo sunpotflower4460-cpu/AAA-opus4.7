@@ -1,7 +1,7 @@
 import { useId } from "react";
 import type { Note } from "../types/note";
 import { useI18n } from "../i18n/useI18n";
-import { cardImperfection } from "../lib/inkJitter";
+import { cardImperfection, notePaperPosition } from "../lib/inkJitter";
 import { getCardDisplay } from "../lib/noteDisplay";
 import { ZanshinDateStamp } from "./ZanshinDateStamp";
 
@@ -34,6 +34,7 @@ export function NoteCard({ note, onOpen, query = "", formatCreationDate }: Props
         {
           "--card-tilt": `${imperfection.tiltDeg}deg`,
           "--card-radius": imperfection.radius,
+          "--note-paper-position": notePaperPosition(note.id),
         } as React.CSSProperties
       }
       className="

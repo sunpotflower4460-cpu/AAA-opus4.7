@@ -42,7 +42,7 @@ export function SampleStudio({ id, locale, c, startLabel, canStart, onTry, onHid
           {text.map((piece, n) => <button type="button" key={n} onClick={() => { setIndex(n); setOverview(false); }}>
             <span>{n + 1}</span><span lang="">{piece.body}</span></button>)}
         </div>
-      ) : <BookPage text={text[index]} appearance={appearance} cover={index === 0 ? cover : undefined} />}
+      ) : <BookPage text={text[index]} appearance={appearance} pageIndex={index} cover={index === 0 ? cover : undefined} />}
       <button className="ts-primary ts-shelf-create" type="button" disabled={!canStart} onClick={onTry}>{startLabel}</button>
       <StylePicker appearance={appearance} cover={cover} text={text[index]} presets={[]} c={c} owned={false} update={update} />
       <details><summary>{c.options}</summary><MaterialFields value={appearance} c={c} update={update} /></details>

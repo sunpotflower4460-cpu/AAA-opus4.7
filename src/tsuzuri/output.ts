@@ -1,4 +1,4 @@
-import { ALL_BRUSHES, BRUSH_FILES, PAPERS, brushFamily, paperId, paperTexture } from "./catalog";
+import { ALL_BRUSHES, BRUSH_FILES, PAPERS, WASHI_GRAIN_SIZE, brushFamily, paperGrain, paperGrainOffset, paperId, paperTexture } from "./catalog";
 import { fileBlob } from "./exportFile";
 import { layoutPages, paintText, type Layout, type VerticalPunctuation } from "./pageLayout";
 
@@ -7,10 +7,9 @@ const textures = new Map<string, HTMLImageElement>();
 const loadingTextures = new Map<string, Promise<void>>();
 const punctuationInk = new Map<string, VerticalPunctuation>();
 
-function loadTexture(paper: string) {
-  const url = paperTexture(paper);
-  if (!url || textures.has(paper)) return;
-  const pending = loadingTextures.get(paper);
+function loadTexture(url: string | undefined) {
+  if (!url || textures.has(url)) return;
+  const pending = loadingTextures.get(url);
   if (pending) return pending;
   const image = new Image();
   const loading = new Promise<void>((resolve, reject) => {
@@ -18,11 +17,11 @@ function loadTexture(paper: string) {
     image.onerror = reject;
     image.src = url;
   }).then(() => {
-    textures.set(paper, image);
+    textures.set(url, image);
   }).finally(() => {
-    loadingTextures.delete(paper);
+    loadingTextures.delete(url);
   });
-  loadingTextures.set(paper, loading);
+  loadingTextures.set(url, loading);
   return loading;
 }
 
@@ -112,11 +111,12 @@ function fontSample({ cover, text }: Parameters<typeof layoutPages>[1]) {
 }
 
 export async function prepareLayout(options: Parameters<typeof layoutPages>[1]) {
-  const { brush } = options.appearance;
+  const { brush, paper } = options.appearance;
   const font = brush === "mincho" || !ALL_BRUSHES.some((id) => id === brush)
     ? loadOutputFont() : document.fonts.load(`14px ${brushFamily(brush, true)}`,
       `${fontSample(options)}${options.book ? `0123456789…${options.book.contentsTitle}${options.book.untitled}` : ""}`);
-  await Promise.all([font, options.surface === "white" ? undefined : loadTexture(options.appearance.paper)]);
+  const paperLayers = options.surface === "white" ? [] : [loadTexture(paperGrain(paper)), loadTexture(paperTexture(paper))];
+  await Promise.all([font, ...paperLayers]);
   const { node, context } = canvas(1, 1);
   try {
     return layoutPages(context, options);
@@ -125,25 +125,46 @@ export async function prepareLayout(options: Parameters<typeof layoutPages>[1]) 
   }
 }
 
+function paintPaper(context: CanvasRenderingContext2D, layout: Layout, index: number) {
+  const { width, height, appearance, surface } = layout;
+  const paper = PAPERS[paperId(appearance.paper)];
+  context.fillStyle = surface === "white" ? "#ffffff" : paper.ground;
+  context.fillRect(0, 0, width, height);
+  if (surface === "white") return;
+
+  const texture = textures.get(paperTexture(appearance.paper) ?? "");
+  const fibers = textures.get(paperGrain(appearance.paper));
+  context.save();
+  context.globalAlpha = surface === "light" ? 0.32 : 1;
+  if (texture) {
+    context.save();
+    if (index % 2) { context.translate(width, 0); context.scale(-1, 1); }
+    context.drawImage(texture, 0, 0, width, height);
+    context.restore();
+  }
+  if (fibers) {
+    const pattern = context.createPattern(fibers, "repeat");
+    if (pattern) {
+      const ratio = WASHI_GRAIN_SIZE / fibers.naturalWidth;
+      const [x, y] = paperGrainOffset(index);
+      context.translate(x, y);
+      context.scale(ratio, ratio);
+      context.fillStyle = pattern;
+      context.fillRect(-x / ratio, -y / ratio, width / ratio, height / ratio);
+    }
+  }
+  context.restore();
+}
+
 export function paintPage(layout: Layout, index: number, longEdge: number) {
   const { width, height, pages, appearance, surface } = layout;
   const scale = longEdge / Math.max(width, height);
   const { node, context } = canvas(Math.round(width * scale), Math.round(height * scale));
   try {
     context.scale(scale, scale);
-    const paper = PAPERS[paperId(appearance.paper)];
-    context.fillStyle = surface === "white" ? "#ffffff" : paper.ground;
-    context.fillRect(0, 0, width, height);
-    const texture = textures.get(appearance.paper);
-    if (surface !== "white" && texture) {
-      context.save();
-      context.globalAlpha = surface === "light" ? 0.32 : 1;
-      if (index % 2) { context.translate(width, 0); context.scale(-1, 1); }
-      context.drawImage(texture, 0, 0, width, height);
-      context.restore();
-    }
+    paintPaper(context, layout, index);
     if (index === 0 && pages[index].section === "cover") paintCover(context, layout);
-    context.fillStyle = surface === "white" ? "#241f1b" : paper.ink;
+    context.fillStyle = surface === "white" ? "#241f1b" : PAPERS[paperId(appearance.paper)].ink;
     if (appearance.ink === "soft") context.globalAlpha = 0.89;
     const firstRow = pages[index].links?.[0];
     if (firstRow) {
