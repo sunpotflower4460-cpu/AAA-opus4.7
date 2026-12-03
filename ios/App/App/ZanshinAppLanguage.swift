@@ -18,5 +18,6 @@ class ZanshinViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(ZanshinAppLanguagePlugin())
         bridge?.registerPluginInstance(ZanshinTsuzuriPlugin())
+        bridge?.registerPluginInstance(ZanshinPaperTouchPlugin())
     }
 }

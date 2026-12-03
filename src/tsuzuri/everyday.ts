@@ -61,6 +61,7 @@ export function useEverydaySurface(writing: boolean, noteId: string) {
     "--note-paper-position": notePaperPosition(noteId),
     "--ts-everyday-paper": prefs.dark ? "#262320" : paper.ground,
     "--ts-everyday-ink": prefs.dark ? "#fff8e8" : paper.ink,
+    "--ts-everyday-edge": showTexture ? "var(--washi-edge)" : "none",
     "--ts-everyday-grain": showTexture ? `url("${paperGrain(prefs.paper)}")` : "none",
     "--ts-everyday-texture": texture && showTexture ? `url("${texture}")` : "none",
     "--font-brush": useBrush ? brushFamily(prefs.brush!) : undefined,

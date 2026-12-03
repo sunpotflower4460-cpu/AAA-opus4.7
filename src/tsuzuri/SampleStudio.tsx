@@ -32,9 +32,9 @@ export function SampleStudio({ id, locale, c, startLabel, canStart, onTry, onHid
       <div className="ts-sample-navigation">
         {appearance.format === "BK02" && <button type="button" onClick={() => setOverview(!overview)}>{overview ? c.reading : c.overview}</button>}
         {(appearance.format !== "BK02" || !overview) && <div className="ts-row ts-paging">
-          <button type="button" disabled={index === 0} onClick={() => setIndex(index - 1)}>{c.previousPage}</button>
+          <button type="button" data-paper-touch="page" disabled={index === 0} onClick={() => setIndex(index - 1)}>{c.previousPage}</button>
           <span aria-live="polite">{index + 1} / {text.length}</span>
-          <button type="button" disabled={index >= text.length - 1} onClick={() => setIndex(index + 1)}>{c.nextPage}</button>
+          <button type="button" data-paper-touch="page" disabled={index >= text.length - 1} onClick={() => setIndex(index + 1)}>{c.nextPage}</button>
         </div>}
       </div>
       {appearance.format === "BK02" && overview ? (

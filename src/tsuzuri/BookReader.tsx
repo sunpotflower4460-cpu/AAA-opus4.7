@@ -95,9 +95,9 @@ export function BookReader({ library, book, edition, locale, visible, onBookmark
         )}
       </div>
       {pieces.length > 1 && !overview && <div className="ts-row ts-paging" dir={edition.appearance.binding === "right" ? "rtl" : "ltr"}>
-        <button type="button" disabled={index === 0} onClick={() => setIndex(index - 1)}>{c.previousPage}</button>
+        <button type="button" data-paper-touch="page" disabled={index === 0} onClick={() => setIndex(index - 1)}>{c.previousPage}</button>
         <span dir="ltr">{number.format(index + 1)} / {number.format(pieces.length)}</span>
-        <button type="button" disabled={index >= pieces.length - 1} onClick={() => setIndex(index + 1)}>{c.nextPage}</button>
+        <button type="button" data-paper-touch="page" disabled={index >= pieces.length - 1} onClick={() => setIndex(index + 1)}>{c.nextPage}</button>
       </div>}
       <details>
         <summary>{c.readingOptions}</summary>

@@ -18,6 +18,9 @@
 :root {
   --washi-grain: url("/papers/washi/kozo.png");
   --washi-grain-size: 432px;
+  --washi-edge: url("/papers/washi/kozo-edge.png");
+  --washi-edge-height: 10px;
+  --paper-touch-return: 170ms cubic-bezier(0.2, 0.7, 0.25, 1);
   --phase28-paper-noise: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='360'%20height='360'%3E%3Cfilter%20id='n'%20color-interpolation-filters='sRGB'%20x='0'%20y='0'%20width='100%25'%20height='100%25'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='0.5%200.28'%20numOctaves='2'%20seed='28'%20stitchTiles='stitch'/%3E%3CfeColorMatrix%20type='matrix'%20values='0%200%200%200%200.36%200%200%200%200%200.27%200%200%200%200%200.16%200.34%200%200%200%20-0.12'/%3E%3C/filter%3E%3Crect%20width='100%25'%20height='100%25'%20filter='url%28%23n%29'/%3E%3C/svg%3E");
   --font-brush: var(--font-writing);
   --ink: #231c16;
@@ -154,17 +157,19 @@ html[data-brush="tegaki"] {
 .zanshin-paper-slip,
 .read-mode-paper {
   background-image:
+    var(--washi-edge),
     var(--washi-grain),
     linear-gradient(148deg, rgba(255, 253, 245, 0.63), transparent 51%, rgba(177, 148, 99, 0.09)) !important;
   background-blend-mode: normal !important;
-  background-position: var(--note-paper-position, 0 0), center !important;
-  background-size: var(--washi-grain-size) var(--washi-grain-size), auto !important;
-  background-repeat: repeat, no-repeat !important;
-  box-shadow:
+  background-position: left bottom, var(--note-paper-position, 0 0), center !important;
+  background-size: var(--washi-grain-size) var(--washi-edge-height), var(--washi-grain-size) var(--washi-grain-size), auto !important;
+  background-repeat: repeat-x, repeat, no-repeat !important;
+  --paper-lift:
     inset 1px 1px 0 rgba(255, 254, 248, 0.68),
     inset -1px -1px 0 rgba(118, 91, 55, 0.12),
     0 1px 2px rgba(92, 70, 42, 0.09),
-    1px 7px 17px rgba(92, 70, 42, 0.085) !important;
+    1px 7px 17px rgba(92, 70, 42, 0.085);
+  box-shadow: var(--paper-lift) !important;
 }
 
 .editor-paper,
@@ -300,6 +305,39 @@ html[data-brush="tegaki"] {
   border-radius: var(--card-radius, 13px) !important;
 }
 
+.paper-contact {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(ellipse 92px 66px at var(--paper-contact-x, 50%) var(--paper-contact-y, 50%),
+    #77522b2b, #8a623417 41%, transparent 78%);
+  opacity: 0;
+  transition: opacity var(--paper-touch-return);
+}
+
+.zanshin-note-card > .paper-contact {
+  /* Older paper styles position the card's contents above its decorations. */
+  position: absolute !important;
+  z-index: 0 !important;
+}
+
+.zanshin-note-card[data-paper-touch] {
+  transform: none !important;
+  box-shadow: var(--paper-lift) !important;
+  transition: box-shadow var(--paper-touch-return);
+}
+
+[data-paper-touch]:is([data-paper-pressed], :focus-visible:active) .paper-contact {
+  opacity: 1;
+  transition: none;
+}
+
+.zanshin-note-card[data-paper-touch]:is([data-paper-pressed], :focus-visible:active) {
+  --paper-lift: inset 0 2px 5px #7253332b, inset 0 -1px 0 #fff9e854, 0 1px 2px #5c462a18;
+  transition: none;
+}
+
 .zanshin-note-card:focus-visible {
   outline: 2px solid #876d43;
   outline-offset: -5px;
@@ -312,6 +350,11 @@ html[data-brush="tegaki"] {
 @media (prefers-reduced-motion: reduce) {
   .zanshin-note-card {
     rotate: 0deg;
+  }
+
+  .paper-contact,
+  .zanshin-note-card[data-paper-touch] {
+    transition: none;
   }
 }
 

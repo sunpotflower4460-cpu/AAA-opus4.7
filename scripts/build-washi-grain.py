@@ -74,6 +74,16 @@ def save_relief(relief, filename, shadow, light, dark_strength, light_strength):
     image.save(OUT / filename, optimize=True, transparency=bytes(range(0, steps * 2, 2)) * 2)
 
 
+def save_deckle(rng, ridges):
+    """Light and shadow along the fringed lip of the sheet, at twice its screen size."""
+    lip = 13 + 0.9 * formation_noise(rng, 24)[231] + 0.55 * formation_noise(rng, 144)[610]
+    distance = np.arange(20)[:, None] - lip
+    reflected = 5.8 * np.exp(-((distance + 1.7) / 1.04) ** 2)
+    cast = 6.4 * np.exp(-((distance - 0.35) / 1.16) ** 2)
+    loose_fibers = ridges[272:292] * np.exp(-((distance + 1.0) / 3.6) ** 2)
+    save_relief(reflected - cast + 7.2 * loose_fibers, "kozo-edge.png", (100, 72, 43), (255, 252, 237), 4.2, 13.5)
+
+
 def main():
     rng = np.random.default_rng(731)
     fibers = Random(731)
@@ -90,6 +100,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     save_relief(relief, "kozo.png", (93, 68, 44), (255, 254, 247), 2.85, 15)
     save_relief(relief, "kozo-sumi.png", (8, 7, 6), (198, 175, 145), 9, 3.2)
+    save_deckle(rng, ridges)
 
 
 if __name__ == "__main__":

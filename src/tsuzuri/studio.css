@@ -283,13 +283,25 @@
   border-radius: inherit;
   background-color: var(--book-ground);
   background-image:
+    var(--washi-edge),
     linear-gradient(123deg, #fff9e626, transparent 42%, #37271913),
     var(--book-fibers),
     var(--book-texture, none);
-  background-size: auto, var(--washi-grain-size) var(--washi-grain-size), cover;
-  background-repeat: no-repeat, repeat, no-repeat;
-  background-position: center, 74px 112px, center;
+  background-size: var(--washi-grain-size) var(--washi-edge-height), auto, var(--washi-grain-size) var(--washi-grain-size), cover;
+  background-repeat: repeat-x, no-repeat, repeat, no-repeat;
+  background-position: left bottom, center, 74px 112px, center;
   box-shadow: inset 0 1px 0 #fffdf580, inset 0 -1px 0 #5e402611;
+  transition: transform var(--paper-touch-return), box-shadow var(--paper-touch-return);
+}
+.ts-cover-board .paper-contact { z-index: -1; }
+.ts-cover-card[data-paper="PA08"] .paper-contact {
+  background: radial-gradient(ellipse 92px 66px at var(--paper-contact-x, 50%) var(--paper-contact-y, 50%),
+    #0c0a0860, #19141039 41%, transparent 78%);
+}
+.ts-cover-card:is([data-paper-pressed], :focus-visible:active) .ts-cover-board {
+  transform: translateY(1px) scale(0.985);
+  box-shadow: inset 0 2px 4px #30231a4d, inset 0 -1px 0 #fff6e333;
+  transition: none;
 }
 .ts-cover-board::before {
   content: "";
@@ -411,10 +423,10 @@
 }
 .ts-paper-texture {
   pointer-events: none; position: absolute; inset: 0; z-index: -1;
-  background-image: var(--book-fibers), var(--book-texture, none);
-  background-position: var(--book-fiber-position), center;
-  background-size: var(--washi-grain-size) var(--washi-grain-size), 100% 100%;
-  background-repeat: repeat, no-repeat;
+  background-image: var(--washi-edge), var(--book-fibers), var(--book-texture, none);
+  background-position: left bottom, var(--book-fiber-position), center;
+  background-size: var(--washi-grain-size) var(--washi-edge-height), var(--washi-grain-size) var(--washi-grain-size), 100% 100%;
+  background-repeat: repeat-x, repeat, no-repeat;
 }
 .ts-cover { display: grid; gap: 8px; position: relative; padding: 13px 0 21px; margin-bottom: 13px; border-bottom: 1px solid currentColor; }
 .ts-cover h2, .ts-reading h3 { font-family: var(--book-brush); font-weight: 500; white-space: pre-wrap; }
@@ -440,6 +452,23 @@
 .ts-fold-overview button:nth-child(2n) { border-inline-start-width: 4px; }
 .ts-fold-overview button span:last-child { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
 .ts-paging { justify-content: space-between; }
+.ts-inner button[data-paper-touch="page"] {
+  transition: background-color var(--paper-touch-return), box-shadow var(--paper-touch-return);
+}
+.ts-inner button[data-paper-touch="page"]:is([data-paper-pressed], :focus-visible:active) {
+  background-color: #e9ddc8;
+  box-shadow: inset 0 1px 4px #6c50302d;
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ts-cover-board,
+  .ts-inner button[data-paper-touch="page"] {
+    transition: none;
+  }
+  .ts-cover-card:is([data-paper-pressed], :focus-visible:active) .ts-cover-board {
+    transform: none;
+  }
+}
 .ts-dialog[data-view="output"] .ts-inner { max-width: 34rem; gap: 13px; }
 .ts-dialog[data-view="output"] { inset-block-end: var(--ts-keyboard-bottom, 0px); }
 .ts-dialog[data-view="output"][data-pdf-number-keyboard] {
@@ -721,9 +750,9 @@
 .ts-neutral-papers .ts-paper-texture { filter: grayscale(1); }
 .editor-paper[data-ts-everyday] {
   background-color: var(--ts-everyday-paper) !important;
-  background-image: var(--ts-everyday-grain), var(--ts-everyday-texture) !important;
-  background-repeat: repeat, no-repeat !important;
-  background-size: var(--washi-grain-size) var(--washi-grain-size), 100% 100% !important;
+  background-image: var(--ts-everyday-edge), var(--ts-everyday-grain), var(--ts-everyday-texture) !important;
+  background-repeat: repeat-x, repeat, no-repeat !important;
+  background-size: var(--washi-grain-size) var(--washi-edge-height), var(--washi-grain-size) var(--washi-grain-size), 100% 100% !important;
   background-blend-mode: normal !important;
 }
 .editor-paper[data-ts-everyday] :is(.note-title-input, .writing-textarea, .reading-prose, .reading-paragraph, .read-mode-title,
