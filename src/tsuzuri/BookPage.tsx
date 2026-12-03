@@ -1,13 +1,15 @@
 import type { CSSProperties, RefObject } from "react";
 import { ReadingText } from "../components/ReadingText";
-import { brushFamily, paperId, paperTexture, PAPERS } from "./catalog";
+import { brushFamily, paperGrain, paperGrainOffset, paperId, paperTexture, PAPERS } from "./catalog";
 import type { Appearance, Cover, TextSnapshot } from "./model";
 
-function paperStyle(appearance: Appearance) {
+function paperStyle(appearance: Appearance, pageIndex = 0) {
   const paper = PAPERS[paperId(appearance.paper)];
   const texture = paperTexture(appearance.paper);
+  const [x, y] = paperGrainOffset(pageIndex);
   return {
-    "--book-ground": paper.ground, "--book-ink": paper.ink, "--book-grain": paper.rgb,
+    "--book-ground": paper.ground, "--book-ink": paper.ink,
+    "--book-fibers": `url("${paperGrain(appearance.paper)}")`, "--book-fiber-position": `${x}px ${y}px`,
     "--book-brush": brushFamily(appearance.brush), "--book-texture": texture ? `url("${texture}")` : undefined,
   } as CSSProperties;
 }
@@ -17,9 +19,10 @@ export function BookCoverButton({ appearance, title, label, lang, onOpen }: {
 }) {
   const vertical = appearance.direction === "vertical" && (lang === "ja" || /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(title));
   return (
-    <button className="ts-cover-card" type="button" aria-label={label} style={paperStyle(appearance)}
-      data-cover={appearance.cover} data-binding={appearance.binding} onClick={onOpen}>
+    <button className="ts-cover-card" type="button" data-paper-touch="cover" aria-label={label} style={paperStyle(appearance)}
+      data-cover={appearance.cover} data-paper={paperId(appearance.paper)} data-binding={appearance.binding} onClick={onOpen}>
       <span className="ts-cover-board">
+        <span className="paper-contact" aria-hidden="true" />
         <span className="ts-cover-card-title" dir="auto" lang={lang}
           data-vertical={vertical ? "" : undefined}>{title}</span>
       </span>
@@ -27,18 +30,19 @@ export function BookCoverButton({ appearance, title, label, lang, onOpen }: {
   );
 }
 
-export function BookPage({ appearance, text, cover, viewport }: {
+export function BookPage({ appearance, text, cover, viewport, pageIndex }: {
   appearance: Appearance;
   text: Pick<TextSnapshot, "title" | "body">;
   cover?: Cover;
   viewport?: RefObject<HTMLDivElement>;
+  pageIndex?: number;
 }) {
   function content(value: string) {
     return <ReadingText text={value} />;
   }
   return (
     <article className="ts-paper" data-paper={paperId(appearance.paper)} data-cover={cover ? appearance.cover : undefined}
-      data-book-format={appearance.format} data-ink={appearance.ink} data-binding={appearance.binding} data-cover-direction={appearance.direction} style={paperStyle(appearance)}>
+      data-book-format={appearance.format} data-ink={appearance.ink} data-binding={appearance.binding} data-cover-direction={appearance.direction} style={paperStyle(appearance, pageIndex)}>
       <div className="ts-paper-texture" aria-hidden="true" />
       {cover && (cover.title || cover.author || cover.date || cover.detail || cover.address || appearance.cover !== "plain") && (
         <header className="ts-cover" dir="auto" lang="">

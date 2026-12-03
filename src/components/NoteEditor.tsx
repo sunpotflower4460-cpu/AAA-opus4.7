@@ -81,7 +81,7 @@ export function NoteEditor({
   onRetrySave,
 }: Props) {
   const { copy } = useI18n();
-  const everyday = useEverydaySurface(true);
+  const everyday = useEverydaySurface(true, note.id);
   const back = backLabel ?? copy.back;
   const titleId = useId();
   const bodyId = useId();

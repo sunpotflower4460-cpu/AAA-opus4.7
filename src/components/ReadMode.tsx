@@ -22,7 +22,7 @@ type Props = {
 
 export function ReadMode({ note, backLabel, onBack, onEdit, position, onBind }: Props) {
   const { copy, locale, preferences, readingMode, readingWriteFailed } = useI18n();
-  const everyday = useEverydaySurface(false);
+  const everyday = useEverydaySurface(false, note.id);
   const hasTitle = hasVisibleText(note.title);
   const hasBody = note.body !== "";
   const scrollRef = useRef<HTMLDivElement>(null);

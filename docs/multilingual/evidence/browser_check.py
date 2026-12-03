@@ -17,7 +17,7 @@ PREF = "zanshin.prefs.ui-language.v1"
 MODE = "zanshin.prefs.reading-mode.v1"
 COPY = {
     "ja": {
-        "new": "メモを書く", "title": "タイトル（任意）", "body": "本文",
+        "new": "メモを書く", "title": "題名（任意）", "body": "本文",
         "back": "一覧へ", "back_read": "読み返しへ", "edit": "編集する",
         "search": "題名と本文から探す", "clear": "検索を消す",
         "horizontal": "横書き", "vertical": "縦書き", "brush": "筆あと",

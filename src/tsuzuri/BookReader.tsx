@@ -89,15 +89,15 @@ export function BookReader({ library, book, edition, locale, visible, onBookmark
         ) : (
           <>
             {index === 0 && edition.cover.front && <pre className="ts-book-aside" dir="auto" lang="">{edition.cover.front}</pre>}
-            <BookPage text={piece} appearance={{ ...edition.appearance, direction: mode }} viewport={pane} cover={index === 0 ? edition.cover : undefined} />
+            <BookPage text={piece} appearance={{ ...edition.appearance, direction: mode }} viewport={pane} pageIndex={index} cover={index === 0 ? edition.cover : undefined} />
             {index === pieces.length - 1 && (edition.cover.closing || edition.cover.after) && <pre className="ts-book-aside" dir="auto" lang="">{[edition.cover.closing, edition.cover.after].filter(Boolean).join("\n\n")}</pre>}
           </>
         )}
       </div>
       {pieces.length > 1 && !overview && <div className="ts-row ts-paging" dir={edition.appearance.binding === "right" ? "rtl" : "ltr"}>
-        <button type="button" disabled={index === 0} onClick={() => setIndex(index - 1)}>{c.previousPage}</button>
+        <button type="button" data-paper-touch="page" disabled={index === 0} onClick={() => setIndex(index - 1)}>{c.previousPage}</button>
         <span dir="ltr">{number.format(index + 1)} / {number.format(pieces.length)}</span>
-        <button type="button" disabled={index >= pieces.length - 1} onClick={() => setIndex(index + 1)}>{c.nextPage}</button>
+        <button type="button" data-paper-touch="page" disabled={index >= pieces.length - 1} onClick={() => setIndex(index + 1)}>{c.nextPage}</button>
       </div>}
       <details>
         <summary>{c.readingOptions}</summary>
