@@ -7,7 +7,8 @@ import type { ReadingMode } from "../lib/uiPreferences";
 import { hasVisibleText } from "../lib/noteDisplay";
 import { ReadingText } from "./ReadingText";
 import { BrushPicker } from "./BrushPicker";
-import { ZanshinDateStamp } from "./ZanshinDateStamp";
+import { isPageDay } from "../tsuzuri/doneDays";
+import { DonePageDateStamp, ZanshinDateStamp } from "./ZanshinDateStamp";
 import { tsuzuriMessages } from "../tsuzuri/messages";
 
 type Props = {
@@ -148,7 +149,7 @@ export function ReadMode({ note, backLabel, onBack, onEdit, position, onBind }: 
         )}
         <article {...everyday} className="read-mode-paper editor-paper jp-text-discipline" aria-label={copy.readNote}>
           <div className="read-mode-date">
-            <ZanshinDateStamp isoString={note.createdAt} />
+            {isPageDay(note.doneOn) ? <DonePageDateStamp day={note.doneOn} /> : <ZanshinDateStamp isoString={note.createdAt} />}
           </div>
 
           <div

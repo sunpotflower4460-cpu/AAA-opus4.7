@@ -15,12 +15,19 @@ from urllib.parse import urljoin
 from playwright.sync_api import expect, sync_playwright
 
 BODY = "  In stillness, on paper.\n雨のあと「ひかり」。Cafe\u0301 👩🏽‍💻 𠮷\n\n"
+THEME = "  Cafe\u0301　Zine 👩🏽‍💻  "
 AUTHOR = "  A. Cafe\u0301  "
 FRONT = "窓の向こう。\nNext line."
 AFTER = "Afterword · あとがき  \n"
 PRIMARY = "zanshin.notes.v1"
 COPY = {
     "ja": {
+        "notebook": "やったことノート", "practice": "試し書きする", "practice_field": "試し書きの本文",
+        "add_practice": "見本に記す", "close_notebook": "メモ一覧へ",
+        "history": "記録を振り返る", "history_search": "テーマや記録を検索", "theme": "この日のテーマ",
+        "add_theme": "テーマを付ける", "edit_theme": "テーマを編集", "save_theme": "テーマを保存", "copy_day": "この日のページをコピー",
+        "purchase_info": "買い切りの内容を確認", "test_purchase": "残心 綴りを購入 · TEST", "restore_purchase": "購入を復元",
+        "personal": "自分のノートを開く", "write_entry": "ひとつ書き留める", "back_to_notebook": "ノートに戻る",
         "shelf": "メモを本にする", "new": "メモを書く", "first": "最初のメモを書く", "body": "本文", "notes": "一覧へ",
         "make": "メモを選ぶ", "untitled": "無題", "next": "仕上がりを見る", "bind": "本を保存",
         "select": "メモを選ぶ", "book_title": "本の題名", "own_books": "作った本",
@@ -38,6 +45,12 @@ COPY = {
         "txt": "原文をTXTで取り出す", "other_exports": "ほかの書き出し", "erase_done": "端末内の文章データを削除しました。",
     },
     "en": {
+        "notebook": "Done Notebook", "practice": "Try writing", "practice_field": "Sample entry",
+        "add_practice": "Add to sample", "close_notebook": "Back to notes",
+        "history": "Look back", "history_search": "Search themes and entries", "theme": "Theme for this day",
+        "add_theme": "Add a theme", "edit_theme": "Edit theme", "save_theme": "Save theme", "copy_day": "Copy this day’s page",
+        "purchase_info": "See the one-time purchase", "test_purchase": "Buy Zanshin Tsuzuri · TEST", "restore_purchase": "Restore purchase",
+        "personal": "Open my notebook", "write_entry": "Write an entry", "back_to_notebook": "Back to notebook",
         "shelf": "Make a book from notes", "new": "New note", "first": "Write your first note", "body": "Note text", "notes": "Back to notes",
         "make": "Choose notes", "untitled": "Untitled", "next": "Preview book", "bind": "Save book",
         "select": "Choose notes", "book_title": "Book title", "own_books": "Your books",
@@ -67,6 +80,84 @@ def save_file(page, copy, key, path):
     captured.value.save_as(path)
 
 
+def add_theme(page, copy):
+    click(page, copy, "add_theme")
+    field = page.get_by_role("textbox", name=copy["theme"], exact=True)
+    expect(field).to_be_focused()
+    field.fill(THEME)
+    click(page, copy, "save_theme")
+    expect(page.get_by_role("button", name=copy["edit_theme"], exact=True)).to_be_focused()
+    assert page.locator(".dn-theme-heading").text_content() == THEME
+
+
+def run_notebook_purchase(browser, url, locale):
+    copy = COPY[locale]
+    context = browser.new_context(locale=locale, timezone_id="America/Los_Angeles", viewport={"width": 320, "height": 812})
+    context.add_init_script(path=Path(__file__).with_name("notebook-native-fixture.js"))
+    page = context.new_page()
+    if browser.browser_type.name == "chromium":
+        context.grant_permissions(["clipboard-read", "clipboard-write"])
+    page.set_default_timeout(10000)
+    page.goto(url)
+    click(page, copy, "notebook")
+    day = page.locator(".dn-pick input")
+    day.fill("2024-02-29")
+    click(page, copy, "practice")
+    page.get_by_role("textbox", name=copy["practice_field"]).fill(BODY)
+    click(page, copy, "add_practice")
+    click(page, copy, "purchase_info")
+    click(page, copy, "test_purchase")
+    expect(page.get_by_role("button", name=copy["purchase_info"])).to_be_focused()
+    expect(day).to_have_value("2024-02-29")
+    assert page.locator(".dn-words").text_content() == BODY
+    click(page, copy, "purchase_info")
+    page.evaluate("notebookFixture.outcome = 'verified'")
+    click(page, copy, "test_purchase" if locale == "ja" else "restore_purchase")
+    click(page, copy, "personal")
+    expect(page.locator(".dn-empty")).to_be_visible()
+    click(page, copy, "write_entry")
+    editor = page.get_by_role("textbox", name=copy["body"], exact=True)
+    expect(editor).to_be_focused()
+    assert page.evaluate("(key) => localStorage.getItem(key)", PRIMARY) in (None, "[]")
+    page.evaluate("notebookFixture.notify('revoked')")
+    editor.fill(BODY)
+    page.wait_for_function("""([key, body]) => {
+      const primary = JSON.parse(localStorage.getItem(key) || '[]');
+      const mirror = JSON.parse(notebookFixture.files.get('zanshin/notes.snapshot.v1.json') || '[]');
+      return [primary, mirror].every(notes => notes.some(note => note.doneOn === '2024-02-29' && note.body === body));
+    }""", arg=[PRIMARY, BODY])
+    click(page, copy, "back_to_notebook")
+    expect(page.get_by_role("button", name=copy["write_entry"], exact=True)).to_have_count(0)
+    page.locator("button.dn-line").click()
+    assert page.locator(".read-mode-body").text_content() == BODY
+    click(page, copy, "back_to_notebook")
+    expect(page.locator("button.dn-line")).to_be_focused()
+    add_theme(page, copy)
+    page.wait_for_function("""([key, title]) => {
+      const primary = JSON.parse(localStorage.getItem(key) || '[]');
+      const mirror = JSON.parse(notebookFixture.files.get('zanshin/notes.snapshot.v1.json') || '[]');
+      return [primary, mirror].every(notes => notes.some(note => note.doneThemeFor === '2024-02-29' && note.title === title));
+    }""", arg=[PRIMARY, THEME])
+    if browser.browser_type.name == "chromium":
+        click(page, copy, "copy_day")
+        expected = "\n\n".join(("2024-02-29", THEME, BODY))
+        page.wait_for_function("async (text) => await navigator.clipboard.readText() === text", arg=expected)
+    page.evaluate("document.documentElement.style.fontSize='200%'")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    assert page.locator(".dn-week-name").evaluate_all(
+        "(days) => days.every(el => el.getBoundingClientRect().width <= el.parentElement.clientWidth + 1)")
+    click(page, copy, "history")
+    row = page.locator("[data-history-day='2024-02-29']")
+    expect(row).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    row.click()
+    expect(page.locator(".dn-page-head h2")).to_be_focused()
+    click(page, copy, "history")
+    expect(row).to_be_focused()
+    context.close()
+    print(f"{locale}: simulated purchase cancellation and revocation, exact entries and themes in native mirror, archive and 200% weekdays")
+
+
 def run_ui(browser, url, out, locale):
     copy = COPY[locale]
     context = browser.new_context(locale=locale, viewport={"width": 390, "height": 844}, accept_downloads=True)
@@ -75,6 +166,31 @@ def run_ui(browser, url, out, locale):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url)
+    click(page, copy, "notebook")
+    page.locator(".dn-pick input").fill("2024-02-29")
+    click(page, copy, "practice")
+    page.get_by_role("textbox", name=copy["practice_field"], exact=True).fill(BODY)
+    click(page, copy, "add_practice")
+    assert page.locator(".dn-words").text_content() == BODY
+    add_theme(page, copy)
+    click(page, copy, "history")
+    search = page.get_by_role("searchbox", name=copy["history_search"], exact=True)
+    search.fill("CAFÉ ZINE")
+    row = page.locator("[data-history-day='2024-02-29']")
+    expect(row).to_be_visible()
+    expect(page.locator("[data-history-day]")).to_have_count(1)
+    row.click()
+    assert page.locator(".dn-theme-heading").text_content() == THEME
+    assert page.locator(".dn-words").text_content() == BODY
+    click(page, copy, "close_notebook")
+    expect(page.get_by_role("button", name=copy["notebook"], exact=True)).to_be_focused()
+    click(page, copy, "notebook")
+    page.locator(".dn-pick input").fill("2024-02-29")
+    expect(page.locator(".dn-empty")).to_be_visible()
+    expect(page.locator(".dn-theme-heading")).to_have_count(0)
+    assert page.evaluate("(key) => localStorage.getItem(key)", PRIMARY) is None
+    click(page, copy, "close_notebook")
+    print(f"{locale}: dated practice and its optional theme are searchable for this visit and leave personal storage untouched")
     click(page, copy, "shelf")
     expect(page.get_by_role("button", name=copy["sample_a"], exact=True)).to_be_visible()
     sample_pdf = page.get_by_role("button", name=copy["sample_pdf"], exact=True)
@@ -170,17 +286,31 @@ def run_ui(browser, url, out, locale):
     assert not errors, errors
     context.close()
 
-    restored = browser.new_context(locale=locale, viewport={"width": 375, "height": 667})
+    restored = browser.new_context(locale=locale, viewport={"width": 375, "height": 667}, accept_downloads=True)
+    theme_record = {**stored["notes"][0], "id": "test-day-theme", "title": THEME, "body": "", "doneThemeFor": "2024-02-29"}
+    with_theme = out / f"{locale}-with-theme.json"
+    with_theme.write_text(json.dumps({**stored, "notes": [*stored["notes"], theme_record]}), encoding="utf-8")
     page = restored.new_page()
     page.set_default_timeout(10000)
     page.goto(url)
     click(page, copy, "shelf")
     click(page, copy, "backup")
-    page.get_by_label(copy["file"]).set_input_files(backup)
+    page.get_by_label(copy["file"]).set_input_files(with_theme)
     click(page, copy, "import")
     expect(page.get_by_text(copy["done"], exact=True)).to_be_visible()
     page.reload()
+    click(page, copy, "notebook")
+    click(page, copy, "history")
+    page.locator("[data-history-day='2024-02-29']").click()
+    assert page.locator(".dn-theme-heading").text_content() == THEME
+    expect(page.locator(".dn-empty")).to_be_visible()
+    click(page, copy, "close_notebook")
     click(page, copy, "shelf")
+    click(page, copy, "backup")
+    round_trip = out / f"{locale}-theme-roundtrip.json"
+    save_file(page, copy, "out", round_trip)
+    assert theme_record in json.loads(round_trip.read_text())["notes"]
+    click(page, copy, "back")
     click(page, copy, "open")
     assert page.locator(".ts-paper pre").text_content() == BODY
     page.add_style_tag(content="html { font-size: 200% }")
@@ -198,7 +328,7 @@ def run_ui(browser, url, out, locale):
     click(page, copy, "shelf")
     expect(page.locator(".ts-shelf-card")).to_have_count(0)
     restored.close()
-    print(f"{locale}: original and front/back matter preserved in TXT, PDF and JSON; restored, zoomed to 200%, finished interrupted erase")
+    print(f"{locale}: original, front/back matter and day theme preserved through export and restore; finished interrupted erase")
 
 
 def run_order(browser, url):
@@ -452,6 +582,7 @@ def main():
         print(f"{browser.browser_type.name} {browser.version} at {urljoin(args.origin, '/')}")
         for locale in ("ja", "en"):
             run_ui(browser, args.origin, args.output, locale)
+            run_notebook_purchase(browser, args.origin, locale)
         run_free_brush(browser, args.origin)
         run_restore_polish(browser, args.origin)
         run_reader_navigation(browser, args.origin, args.output)

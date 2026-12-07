@@ -12,7 +12,8 @@ import { useSaveTrace } from "../hooks/useSaveTrace";
 import { BrushPicker } from "./BrushPicker";
 import { CopyTextButton } from "./CopyTextButton";
 import { getCardDisplay } from "../lib/noteDisplay";
-import { ZanshinDateStamp } from "./ZanshinDateStamp";
+import { isPageDay } from "../tsuzuri/doneDays";
+import { DonePageDateStamp, ZanshinDateStamp } from "./ZanshinDateStamp";
 import { SaveAfterglow } from "./SaveAfterglow";
 import { handleModalKeyDown } from "./modalKeyboard";
 
@@ -21,6 +22,7 @@ type Props = {
   onChange: (patch: Partial<Pick<Note, "title" | "body" | "isFavorite">>) => void;
   /** 戻る操作の名前。行き先（一覧へ／検索結果へ／読み返しへ）で呼ぶ。 */
   backLabel?: string;
+  blankEntry?: boolean;
   onBack: () => void;
   onDelete: () => void;
   /** App が実際に行った直近の保存結果。UIの保存表示を推測タイマーにしない。 */
@@ -74,13 +76,14 @@ export function NoteEditor({
   note,
   onChange,
   backLabel,
+  blankEntry = false,
   onBack,
   onDelete,
   saveResult = null,
   conflictMessage,
   onRetrySave,
 }: Props) {
-  const { copy } = useI18n();
+  const { copy, locale } = useI18n();
   const everyday = useEverydaySurface(true, note.id);
   const back = backLabel ?? copy.back;
   const titleId = useId();
@@ -276,6 +279,7 @@ export function NoteEditor({
           <button
             type="button"
             onClick={toggleFavorite}
+            disabled={blankEntry}
             aria-label={note.isFavorite ? copy.favoriteOff : copy.favoriteOn}
             aria-pressed={note.isFavorite}
             title={note.isFavorite ? copy.favoriteOff : copy.favoriteOn}
@@ -301,6 +305,7 @@ export function NoteEditor({
           <button
             ref={deleteButtonRef}
             type="button"
+            disabled={blankEntry}
             onClick={() => setConfirmingDelete(true)}
             aria-label={copy.deleteNote}
             title={copy.deleteNote}
@@ -358,11 +363,12 @@ export function NoteEditor({
       </span>
 
       <main className="flex min-h-0 flex-1 flex-col pt-gr-4">
-        <div {...everyday} className="editor-paper flex flex-1 flex-col px-gr-4 py-gr-5 sm:px-gr-5 sm:py-gr-6">
+        <div {...everyday} data-done-entry={isPageDay(note.doneOn) || undefined} className="editor-paper flex flex-1 flex-col px-gr-4 py-gr-5 sm:px-gr-5 sm:py-gr-6">
           <SaveAfterglow active={displayedSaveState === "saved"} token={note.updatedAt} />
 
           <div className="mb-gr-5 self-start">
-            <ZanshinDateStamp isoString={note.createdAt} isSettling={isDateSettling} />
+            {isPageDay(note.doneOn) ? <DonePageDateStamp day={note.doneOn} /> :
+              <ZanshinDateStamp isoString={note.createdAt} isSettling={isDateSettling} />}
           </div>
 
           {/* 題名は単一行の意味のまま、長い題名は折り返して全文を編集できる（R11）。
@@ -406,7 +412,7 @@ export function NoteEditor({
               ref={bodyRef}
               dir="auto"
               lang=""
-              placeholder={copy.bodyPlaceholder}
+              placeholder={isPageDay(note.doneOn) ? tsuzuriMessages[locale].donePrompt : copy.bodyPlaceholder}
               value={note.body}
               onChange={handleBody}
               className="writing-textarea jp-writing-surface flex-1"

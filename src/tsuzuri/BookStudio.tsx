@@ -8,6 +8,7 @@ import { rememberBookDraft } from "./bookRescue";
 import { BookCoverButton } from "./BookPage";
 import { BookReader } from "./BookReader";
 import { sampleBook, SAMPLE_IDS, type SampleId } from "./catalog";
+import { doneThemeDay } from "./doneDays";
 import { ChoosePassages, DraftStudio } from "./DraftStudio";
 import { DraftRescue } from "./DraftRescue";
 import { eraseAllData } from "./erase";
@@ -232,7 +233,7 @@ export default function BookStudio(props: Props) {
       setStatus("notesWait");
       return;
     }
-    if (available.length === 0) {
+    if (!available.some((note) => !doneThemeDay(note))) {
       onCreateNote();
       return;
     }
@@ -606,7 +607,9 @@ export default function BookStudio(props: Props) {
               onChange={(event) => { const file = event.target.files?.[0]; if (file) void selectArchive(file); }} /></label>
             {previewPlan && <section className="ts-controls">
               <h2>{c.restorePlan}</h2>
-              <p>{c.restoreNotesCount} · {previewPlan.addedNotes}</p><p>{c.restoreBooksCount} · {previewPlan.addedBooks}</p>
+              <p>{c.restoreNotesCount} · {previewPlan.addedNotes}</p>
+              {previewPlan.addedThemes > 0 && <p>{c.restoreThemesCount} · {previewPlan.addedThemes}</p>}
+              <p>{c.restoreBooksCount} · {previewPlan.addedBooks}</p>
               <p>{c.restoreCopies} · {previewPlan.conflicts}</p><p>{c.restoreDetails}</p>
               <button type="button" className="ts-primary" disabled={busy} onClick={() => void performRestore(false)}>{c.confirmRestore}</button>
               <button type="button" onClick={() => { setArchive(null); setPreviewPlan(null); setNeedsRestoreConfirm(false); }}>{c.cancel}</button>

@@ -211,7 +211,7 @@
         "aboutVersionDev"
       ],
       "review": "needs-review",
-      "fingerprint": "63d01af0a21e03f11b2ba05012c8f0636134dda29a63f75181e552a11fbc9123",
+      "fingerprint": "84e35c31887cfaf4f98529db838c35d98dad38926caadabd7d856fe33dc99a23",
       "evidence": null,
       "sources": [
         "public/privacy.html",
@@ -241,6 +241,7 @@
         "tsuzuri.restoreFile",
         "tsuzuri.restorePlan",
         "tsuzuri.restoreNotesCount",
+        "tsuzuri.restoreThemesCount",
         "tsuzuri.restoreBooksCount",
         "tsuzuri.restoreCopies",
         "tsuzuri.restoreDetails",
@@ -266,7 +267,7 @@
         "tsuzuri.keepLocalEdition"
       ],
       "review": "needs-review",
-      "fingerprint": "96f341ec875106297f418e092c93794f9bf6b4ef56d200e9b69e748fb30edb81",
+      "fingerprint": "b0ffc7f00901da1af3031f6b861aceb0156b5a289c8f8fe3391c4ad62f2353d9",
       "evidence": null
     },
     {
@@ -299,7 +300,7 @@
         "tsuzuri.aboutTsuzuri"
       ],
       "review": "needs-review",
-      "fingerprint": "86605a6395a24ba43173fbd3574be2149f3eb9eb90758c3edd09cbb3ff1dd1e2",
+      "fingerprint": "98b08984c23e5f88e48b8effe4155333e1259bb74fb7dbb01f5e2cf57110856f",
       "evidence": null
     },
     {
@@ -514,6 +515,67 @@
       "review": "needs-review",
       "fingerprint": "a12ada9c4071f990d9f48ab3241999db256f28499275d40788f1c87a70430f9b",
       "evidence": null
+    },
+    {
+      "id": "done-notebook",
+      "contract": "日付別の個人記録、購入前の一時見本、記入と読み返しを区別する。",
+      "messages": [
+        "tsuzuri.doneNotebook",
+        "tsuzuri.doneBack",
+        "tsuzuri.doneHome",
+        "tsuzuri.doneToday",
+        "tsuzuri.donePickDate",
+        "tsuzuri.donePreviousWeek",
+        "tsuzuri.doneNextWeek",
+        "tsuzuri.doneWeek",
+        "tsuzuri.doneDaily",
+        "tsuzuri.doneHistory",
+        "tsuzuri.doneSearch",
+        "tsuzuri.doneHistoryEmpty",
+        "tsuzuri.doneNoResults",
+        "tsuzuri.doneTheme",
+        "tsuzuri.doneAddTheme",
+        "tsuzuri.doneEditTheme",
+        "tsuzuri.doneSaveTheme",
+        "tsuzuri.doneRemoveTheme",
+        "tsuzuri.doneThemeChanged",
+        "tsuzuri.doneThemeBlocked",
+        "tsuzuri.doneThemePurchase",
+        "tsuzuri.doneThemeRemoving",
+        "tsuzuri.doneThemeRemoved",
+        "tsuzuri.doneWrite",
+        "tsuzuri.donePrompt",
+        "tsuzuri.doneEmpty",
+        "tsuzuri.doneCount",
+        "tsuzuri.doneSample",
+        "tsuzuri.doneTry",
+        "tsuzuri.doneTrialLabel",
+        "tsuzuri.doneTrialAdd",
+        "tsuzuri.doneTrialHint",
+        "tsuzuri.doneTrialAdded",
+        "tsuzuri.doneIncluded",
+        "tsuzuri.donePersonal",
+        "tsuzuri.doneKeep",
+        "tsuzuri.donePreview",
+        "tsuzuri.doneSampleTea",
+        "tsuzuri.doneSampleLetter",
+        "tsuzuri.doneSampleWalk",
+        "tsuzuri.doneSampleDesk",
+        "tsuzuri.doneSampleTheme",
+        "tsuzuri.doneSampleDeskTheme",
+        "tsuzuri.doneSingle",
+        "tsuzuri.doneCopyDay",
+        "tsuzuri.doneSampleOnly"
+      ],
+      "sources": [
+        "src/tsuzuri/DoneNotebook.tsx",
+        "src/tsuzuri/DoneHistory.tsx",
+        "src/tsuzuri/DoneThemeEditor.tsx",
+        "src/App.tsx"
+      ],
+      "review": "needs-review",
+      "evidence": null,
+      "fingerprint": "66871138da5d02450197baf691e3037ddc458824f25134d2befcb62fad094ac0"
     }
   ]
 }

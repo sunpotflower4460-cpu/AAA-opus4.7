@@ -5,6 +5,7 @@ import { newId, type Library } from "./model";
 import { mirrorLibrary } from "./nativeFiles";
 import { finishJournal, withRestoreJournal, type RestoreJournal } from "./repository";
 import { validLibrary } from "./validation";
+import { doneThemeDay } from "./doneDays";
 
 export type Archive = {
   format: "zanshin.backup";
@@ -33,21 +34,41 @@ export function readArchive(raw: string): Archive {
   return { format: value.format, schemaVersion: 1, exportedAt: value.exportedAt, notes, library: value.library };
 }
 
+function placeImportedTheme(notes: readonly Note[]) {
+  const usedDays = new Set(notes.map(doneThemeDay));
+  return (note: Note): Note => {
+    const day = doneThemeDay(note);
+    if (!day) return note;
+    // Keep a different imported title readable as an entry on that day.
+    if (usedDays.has(day)) return { ...note, doneOn: day };
+    usedDays.add(day);
+    return note;
+  };
+}
+
+function additionCounts(notes: readonly Note[]) {
+  const addedThemes = notes.filter(doneThemeDay).length;
+  return { addedThemes, addedNotes: notes.length - addedThemes };
+}
+
 export function planRestore(notes: Note[], library: Library, archive: Archive) {
   const locals = new Map(notes.map((note) => [note.id, note]));
+  const place = placeImportedTheme(notes);
   const noteIds = new Map<string, string>();
   const additions: Note[] = [];
   let conflicts = 0;
   for (const note of archive.notes) {
     const existing = locals.get(note.id);
-    if (existing && JSON.stringify(existing) === JSON.stringify(note)) {
+    const incoming = place(note);
+    const currentRaw = JSON.stringify(existing);
+    if (currentRaw === JSON.stringify(note) || (incoming !== note && currentRaw === JSON.stringify(incoming))) {
       noteIds.set(note.id, note.id);
       continue;
     }
     const id = existing ? newId() : note.id;
     if (existing) conflicts++;
     noteIds.set(note.id, id);
-    additions.push({ ...note, id });
+    additions.push({ ...incoming, id });
   }
 
   const duplicate = JSON.stringify({
@@ -110,7 +131,7 @@ export function planRestore(notes: Note[], library: Library, archive: Archive) {
   return {
     baseLibrary: library,
     journal: { id: newId(), baseNotes: notes, nextNotes: [...notes, ...additions], bookIds: importedBooks, draftIds: importedDrafts } satisfies RestoreJournal,
-    addedNotes: additions.length, addedBooks: duplicate ? 0 : incoming.books.length, conflicts, library: merged,
+    ...additionCounts(additions), addedBooks: duplicate ? 0 : incoming.books.length, conflicts, library: merged,
   };
 }
 
@@ -118,14 +139,17 @@ export function replanRestoreNotes(notes: Note[], library: Library, pending: Res
   const originals = new Set(pending.baseNotes.map((note) => note.id));
   const imported = pending.nextNotes.filter((note) => !originals.has(note.id));
   const existing = new Map(notes.map((note) => [note.id, note]));
+  const place = placeImportedTheme(notes);
   const redirects = new Map<string, string>();
   const additions: Note[] = [];
   for (const note of imported) {
     const current = existing.get(note.id);
     if (JSON.stringify(current) === JSON.stringify(note)) continue;
+    const incoming = place(note);
+    if (JSON.stringify(current) === JSON.stringify(incoming)) continue;
     const id = current ? newId() : note.id;
     if (current) redirects.set(note.id, id);
-    additions.push({ ...note, id });
+    additions.push({ ...incoming, id });
   }
   const patch = <T extends { localNoteId: string | null }>(piece: T) => {
     const redirect = piece.localNoteId ? redirects.get(piece.localNoteId) : undefined;
@@ -142,7 +166,7 @@ export function replanRestoreNotes(notes: Note[], library: Library, pending: Res
     baseLibrary: library,
     library: revised,
     journal: { ...pending, id: newId(), baseNotes: notes, nextNotes: [...notes, ...additions] },
-    addedNotes: additions.length, addedBooks: 0, conflicts: redirects.size,
+    ...additionCounts(additions), addedBooks: 0, conflicts: redirects.size,
   };
 }
 

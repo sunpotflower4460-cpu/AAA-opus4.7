@@ -26,6 +26,7 @@ type Props = {
   onOpenPremium: () => void;
   /** 「このアプリについて」を開く */
   onOpenAbout?: (trigger: HTMLButtonElement) => void;
+  onOpenNotebook: () => void;
   onOpenBooks?: (trigger: HTMLButtonElement) => void;
   onRestorePurchase: () => void | Promise<void>;
 };
@@ -45,6 +46,7 @@ export function NotesList({
   onRestorePurchase,
   onOpenAbout,
   onOpenBooks,
+  onOpenNotebook,
 }: Props) {
   const { copy, locale, preferences } = useI18n();
   const formatCreationDate = makeNoteDateFormatter({ formatLocale: locale });
@@ -124,6 +126,12 @@ export function NotesList({
                 <span>{tsuzuriMessages[locale].shelf}</span>
               </button>
             )}
+            <button type="button" id="done-notebook-entry" className="ts-book-entry" onClick={onOpenNotebook}>
+              <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round">
+                <path d="M4 2.8h11.4c.9 0 1.4.6 1.4 1.4v12.6H4zm2.5 0v14M9 9.7l1.8 1.9 3.6-4.4" />
+              </svg>
+              <span>{tsuzuriMessages[locale].doneNotebook}</span>
+            </button>
             <BrushPicker variant="list" />
           </div>
         </div>

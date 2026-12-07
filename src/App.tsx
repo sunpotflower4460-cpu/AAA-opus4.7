@@ -36,6 +36,7 @@ import { createUiPreferences, type UiPreferences } from "./lib/uiPreferences";
 import { UNDO_SECONDS } from "./lib/noteLimits";
 import type { ReadingPosition } from "./lib/readingPosition";
 import { getSaveFailureMessage } from "./lib/saveFailureUi";
+import { hasVisibleText } from "./lib/noteDisplay";
 import { subscribeToNativeAppState } from "./lib/nativeAppLifecycle";
 import { recordDraftRescue } from "./lib/draftRescue";
 import {
@@ -52,6 +53,9 @@ import { RecoveryReview, type ReviewCandidate } from "./components/RecoveryRevie
 import { AboutScreen } from "./components/AboutScreen";
 import { dataWriteAllowed, readDataEpoch } from "./lib/dataEpoch";
 import { tsuzuriMessages } from "./tsuzuri/messages";
+import DoneNotebook from "./tsuzuri/DoneNotebook";
+import { hasVerifiedPurchase } from "./tsuzuri/entitlements";
+import { doneThemeDay, isPageDay, type ThemeSaveFailure } from "./tsuzuri/doneDays";
 
 const BookStudio = lazy(() => import("./tsuzuri/BookStudio"));
 
@@ -59,7 +63,7 @@ const BookStudio = lazy(() => import("./tsuzuri/BookStudio"));
 // new: 「メモを書く」から開いた新規 / read: 読み返しから「編集する」で開いた既存メモ
 type View =
   | { kind: "list" }
-  | { kind: "editor"; id: string; origin: "new" | "read"; position?: ReadingPosition }
+  | { kind: "editor"; id: string; origin: "new" | "read"; position?: ReadingPosition; blankEntry?: Note }
   | { kind: "read"; id: string; position?: ReadingPosition };
 
 // 一覧へ戻る時に復元する文脈。保存した座標は補助で、対象カードの ID を優先する。
@@ -98,6 +102,7 @@ function NotesApp() {
     try { return readDataEpoch().id; } catch { return null; }
   });
   const [bookStudio, setBookStudio] = useState<{ initialNote?: Note } | null>(null);
+  const [notebookOpen, setNotebookOpen] = useState(false);
   const bookTrigger = useRef<HTMLButtonElement | null>(null);
   const notesSurface = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -957,10 +962,13 @@ function NotesApp() {
     };
   }, [clearPersistTimer]);
 
-  const createNote = useCallback(() => {
-    if (!markNotesDirty()) return;
+  const createNote = useCallback((doneOn?: string) => {
+    if (doneOn !== undefined) {
+      if (!isPageDay(doneOn) || !hasVerifiedPurchase() || !dataWriteAllowed(dataEpoch) ||
+          saveGuardRef.current || externalConflictRef.current || nativeRecoveryGateRef.current) return;
+    } else if (!markNotesDirty()) return;
     // 検索語はここでは捨てない。何も書かずに戻った時は、元の検索結果・位置へ戻す（R15 / D06）。
-    listRestoreRef.current = { cardId: null, scrollY: window.scrollY };
+    if (!doneOn) listRestoreRef.current = { cardId: null, scrollY: window.scrollY };
 
     const iso = nowIso();
     const note: Note = {
@@ -970,20 +978,17 @@ function NotesApp() {
       createdAt: iso,
       updatedAt: iso,
       isFavorite: false,
+      ...(doneOn ? { doneOn } : {}),
     };
 
-    setNotes((prev) => [note, ...prev]);
     setUntouchedDraftId(note.id);
-    setView({ kind: "editor", id: note.id, origin: "new" });
-  }, [markNotesDirty]);
+    // Opening a dated page is not an accomplishment. Add the note on its first edit.
+    if (!doneOn) setNotes((prev) => [note, ...prev]);
+    setView({ kind: "editor", id: note.id, origin: "new", blankEntry: doneOn ? note : undefined });
+  }, [markNotesDirty, dataEpoch]);
 
-  const updateNote = useCallback(
-    (id: string, patch: Partial<Pick<Note, "title" | "body" | "isFavorite">>) => {
-      const original = latestNotesRef.current.find((note) => note.id === id);
-      if (!original || !markNotesDirty()) return;
-      // 何か一つでも変更が入った新規は、「未操作」ではなく入力履歴のあるメモ。
-      setUntouchedDraftId((current) => (current === id ? null : current));
-      const accepted = { ...original, ...patch, updatedAt: nowIso() };
+  const acceptNoteEdit = useCallback(
+    (original: Note, accepted: Note, replace: boolean) => {
       if (original.title !== accepted.title || original.body !== accepted.body) {
         const active = recoveryCandidateSourceRef.current;
         let source = active;
@@ -991,29 +996,43 @@ function NotesApp() {
           source = nativeOnlyCandidateRef.current === null ? "screen" : "native";
         }
         const edits = rescueEditsRef.current.get(source) ?? new Map<string, Note>();
-        edits.set(id, accepted);
+        edits.set(accepted.id, accepted);
         rescueEditsRef.current.set(source, edits);
       }
-      const snapshot = latestNotesRef.current.map((note) =>
-        note.id === id ? accepted : note,
-      );
+      const snapshot = replace ? latestNotesRef.current.map((note) =>
+        note.id === accepted.id ? accepted : note,
+      ) : [accepted, ...latestNotesRef.current];
       latestNotesRef.current = snapshot;
       // A formatter can fail while rendering this very edit, before the layout effect runs.
       recordCurrentDrafts(snapshot);
       setNotes(snapshot);
     },
-    [markNotesDirty, recordCurrentDrafts],
+    [recordCurrentDrafts],
+  );
+
+  const updateNote = useCallback(
+    (id: string, patch: Partial<Pick<Note, "title" | "body" | "isFavorite">>) => {
+      const stored = latestNotesRef.current.find((note) => note.id === id);
+      const blank = view.kind === "editor" && view.id === id ? view.blankEntry : undefined;
+      const original = stored ?? blank;
+      if (!original || !markNotesDirty()) return;
+      // 何か一つでも変更が入った新規は、「未操作」ではなく入力履歴のあるメモ。
+      setUntouchedDraftId((current) => (current === id ? null : current));
+      acceptNoteEdit(original, { ...original, ...patch, updatedAt: nowIso() }, !!stored);
+      if (blank) setView({ kind: "editor", id, origin: "new" });
+    },
+    [acceptNoteEdit, markNotesDirty, view],
   );
 
   const deleteNote = useCallback(
     (id: string) => {
-      const target = notes.find((note) => note.id === id);
+      const target = latestNotesRef.current.find((note) => note.id === id);
       if (!target) {
         setView({ kind: "list" });
-        return;
+        return false;
       }
 
-      if (!markNotesDirty()) return;
+      if (!markNotesDirty()) return false;
 
       // この削除が保存先へ確定するまで、「削除を保存できませんでした」と区別して伝えるための印。
       setDeleteUnconfirmed(true);
@@ -1026,9 +1045,29 @@ function NotesApp() {
         setLastDeleted(null);
       }, UNDO_TIMEOUT_MS);
       setView({ kind: "list" });
+      return true;
     },
-    [markNotesDirty, notes],
+    [markNotesDirty],
   );
+
+  const saveDoneTheme = useCallback((day: string, value: string, previous: Note | undefined): ThemeSaveFailure | null => {
+    if (!isPageDay(day) || !dataWriteAllowed(dataEpoch) || saveGuardRef.current ||
+        externalConflictRef.current || nativeRecoveryGateRef.current) return "blocked";
+    const snapshot = latestNotesRef.current;
+    const current = snapshot.find((note) => doneThemeDay(note) === day);
+    if (current?.id !== previous?.id || current?.title !== previous?.title || current?.updatedAt !== previous?.updatedAt) {
+      return "changed";
+    }
+    if (!current && !hasVerifiedPurchase() && !snapshot.some((note) => note.doneOn === day)) return "purchaseRequired";
+    const title = hasVisibleText(value) ? value : "";
+    if (title === (current?.title ?? "")) return null;
+    if (!title && current) return deleteNote(current.id) ? null : "blocked";
+    if (!markNotesDirty()) return "blocked";
+    const iso = nowIso();
+    const original = current ?? { id: createId(), title: "", body: "", createdAt: iso, updatedAt: iso, isFavorite: false, doneThemeFor: day };
+    acceptNoteEdit(original, { ...original, title, updatedAt: iso }, !!current);
+    return null;
+  }, [acceptNoteEdit, dataEpoch, deleteNote, markNotesDirty]);
 
   const undoDelete = useCallback(() => {
     if (!lastDeleted) return;
@@ -1048,7 +1087,14 @@ function NotesApp() {
     // 元に戻した時点で、削除は意図されていない。以後の失敗は通常の保存失敗として扱う。
     setDeleteUnconfirmed(false);
     const { note } = lastDeleted;
-    setNotes((prev) => (prev.some((item) => item.id === note.id) ? prev : [note, ...prev]));
+    setNotes((prev) => {
+      if (prev.some((item) => item.id === note.id)) return prev;
+      const themeDay = doneThemeDay(note);
+      if (themeDay && prev.some((item) => doneThemeDay(item) === themeDay)) {
+        return [{ ...note, doneOn: themeDay }, ...prev];
+      }
+      return [note, ...prev];
+    });
     setLastDeleted(null);
   }, [lastDeleted, markNotesDirty]);
 
@@ -1177,7 +1223,7 @@ function NotesApp() {
       }
       if (untouchedDraftId === id) {
         // 保存先へ書かれていても、この下書きだけを静かに取り除く（削除のUndoは出さない）。
-        if (markNotesDirty()) {
+        if (latestNotesRef.current.some((note) => note.id === id) && markNotesDirty()) {
           setNotes((prev) => prev.filter((note) => note.id !== id));
         }
         setUntouchedDraftId(null);
@@ -1186,16 +1232,18 @@ function NotesApp() {
         return;
       }
       // 現在の検索語に新規メモが一致しないまま、見えないカードを作って終わらせない。
-      setSearchQuery("");
-      listRestoreRef.current = { cardId: id, scrollY: 0 };
+      if (!notebookOpen) {
+        setSearchQuery("");
+        listRestoreRef.current = { cardId: id, scrollY: 0 };
+      }
       setView({ kind: "list" });
     },
-    [markNotesDirty, untouchedDraftId],
+    [markNotesDirty, untouchedDraftId, notebookOpen],
   );
 
   // 一覧へ戻った後、元のカード（または位置）へ復元し、フォーカスを返す。
   useEffect(() => {
-    if (view.kind !== "list") return undefined;
+    if (view.kind !== "list" || notebookOpen) return undefined;
     const target = listRestoreRef.current;
     if (!target) return undefined;
     listRestoreRef.current = null;
@@ -1215,7 +1263,7 @@ function NotesApp() {
       }
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [view]);
+  }, [view, notebookOpen]);
 
   const openPremiumSheet = useCallback(() => {
     setIsPremiumSheetOpen(true);
@@ -1247,9 +1295,10 @@ function NotesApp() {
     }
   }, []);
 
+  const visibleNotes = useMemo(() => notes.filter((note) => !doneThemeDay(note)), [notes]);
   const currentNote = useMemo<Note | undefined>(() => {
     if (view.kind === "list") return undefined;
-    return notes.find((note) => note.id === view.id);
+    return notes.find((note) => note.id === view.id) ?? (view.kind === "editor" ? view.blankEntry : undefined);
   }, [view, notes]);
 
   const globalSaveFailureMessage = getSaveFailureMessage(copy, lastSaveResult, {
@@ -1273,6 +1322,11 @@ function NotesApp() {
     !externalConflict &&
     (nativeBackupErrorVersion === null || nativeBackupErrorVersion === editVersion);
   const canRetryNativeBackup = showNativeBackupWarning && nativeBackupRetryAllowed;
+  const c = tsuzuriMessages[locale];
+  const removedTheme = lastDeleted && doneThemeDay(lastDeleted.note);
+  const undoMessage = removedTheme
+    ? (deleteUnconfirmed ? c.doneThemeRemoving : c.doneThemeRemoved)
+    : (deleteUnconfirmed ? copy.undoDeletePending : copy.undoDeleteMessage);
 
   // 比較画面に出す候補を、イベントの中で組み立てる（描画中に ref を読まない）。
   // 開いた時点の内容を並べるだけで、保存内容は変えない。
@@ -1336,10 +1390,11 @@ function NotesApp() {
   return (
     <AppShell>
       {bookStudio && <Suspense fallback={<div role="status" className="ts-dialog">{tsuzuriMessages[locale].loading}</div>}>
-        <BookStudio notes={notes} notesReady={!loadError && !externalConflict && nativeRecoveryStatus === "idle" && !showGlobalSaveFailure}
+        <BookStudio notes={visibleNotes} notesReady={!loadError && !externalConflict && nativeRecoveryStatus === "idle" && !showGlobalSaveFailure}
           epoch={dataEpoch} initialNote={bookStudio.initialNote} onCheckNotes={checkBookSource} onNotesApplied={applyCleanRemoteNotes}
           onCreateNote={() => {
             setBookStudio(null);
+            setNotebookOpen(false);
             createNote();
           }}
           onClose={() => {
@@ -1632,7 +1687,7 @@ function NotesApp() {
           className="zanshin-undo-toast fixed inset-x-gr-4 bottom-[max(env(safe-area-inset-bottom),89px)] z-30 flex items-center justify-between gap-gr-3 border border-[color:var(--color-line)] bg-paper px-gr-4 py-gr-2 text-[13px] shadow-paper-hover animate-softUp"
           style={{ borderRadius: "7px 13px 8px 11px" }}
         >
-          <span className="font-mincho text-sumi/88 jp-text-discipline">{deleteUnconfirmed ? copy.undoDeletePending : copy.undoDeleteMessage}</span>
+          <span className="font-mincho text-sumi/88 jp-text-discipline">{undoMessage}</span>
           <button
             type="button"
             onClick={undoDelete}
@@ -1644,15 +1699,28 @@ function NotesApp() {
         </div>
       )}
 
+      {notebookOpen && <div hidden={view.kind !== "list" && !!currentNote}>
+        <DoneNotebook notes={notes} active={view.kind === "list" || !currentNote}
+          ready={!loadError && !externalConflict && !archiveFull && !showGlobalSaveFailure && !showNativeBackupWarning && nativeRecoveryStatus === "idle"}
+          onWrite={createNote} onSaveTheme={saveDoneTheme} onRead={(id) => setView({ kind: "read", id })}
+          onClose={() => {
+            setNotebookOpen(false);
+            requestAnimationFrame(() => document.getElementById("done-notebook-entry")?.focus({ preventScroll: true }));
+          }} />
+      </div>}
       {view.kind === "list" || !currentNote ? (
-        <>
+        !notebookOpen && <>
           <NotesList
-            notes={notes}
+            notes={visibleNotes}
             monetization={monetization}
             query={searchQuery}
             onQueryChange={setSearchQuery}
             onOpen={openNote}
-            onCreate={createNote}
+            onCreate={() => createNote()}
+            onOpenNotebook={() => {
+              listRestoreRef.current = { cardId: null, scrollY: window.scrollY };
+              setNotebookOpen(true);
+            }}
             onOpenPremium={openPremiumSheet}
             onRestorePurchase={handleRestore}
             onOpenBooks={openBooks}
@@ -1675,7 +1743,7 @@ function NotesApp() {
       ) : view.kind === "read" ? (
         <ReadMode
           note={currentNote}
-          backLabel={searchQuery.trim() !== "" ? copy.backToSearch : copy.back}
+          backLabel={notebookOpen ? tsuzuriMessages[locale].doneBack : searchQuery.trim() !== "" ? copy.backToSearch : copy.back}
           onBack={() => setView({ kind: "list" })}
           position={view.position}
           onEdit={(position) => setView({ kind: "editor", id: currentNote.id, origin: "read", position })}
@@ -1684,10 +1752,12 @@ function NotesApp() {
       ) : (
         <NoteEditor
           note={currentNote}
+          blankEntry={view.kind === "editor" && !!view.blankEntry}
           onChange={(patch) => updateNote(currentNote.id, patch)}
           backLabel={
             view.kind === "editor" && view.origin === "read"
               ? copy.backToRead
+              : notebookOpen ? tsuzuriMessages[locale].doneBack
               : view.kind === "editor" &&
                   untouchedDraftId === currentNote.id &&
                   searchQuery.trim() !== ""

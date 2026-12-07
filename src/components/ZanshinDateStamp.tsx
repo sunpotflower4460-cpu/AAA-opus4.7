@@ -1,3 +1,5 @@
+import { pageDate, pageFormatter } from "../tsuzuri/doneDays";
+import { tsuzuriMessages } from "../tsuzuri/messages";
 import { useI18n } from "../i18n/useI18n";
 import { formatZanshinDate, makeNoteDateFormatter } from "../lib/zanshinDate";
 
@@ -44,6 +46,13 @@ export function ZanshinDateStamp({
       </span>
     </div>
   );
+}
+
+export function DonePageDateStamp({ day }: { day: string }) {
+  const { locale } = useI18n();
+  const date = pageFormatter(locale, { dateStyle: "full" });
+  return <div className="dn-editor-day"><span>{tsuzuriMessages[locale].doneNotebook}</span>
+    <time dateTime={day}>{date.format(pageDate(day))}</time></div>;
 }
 
 export default ZanshinDateStamp;

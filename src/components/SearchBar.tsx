@@ -4,10 +4,12 @@ import { useI18n } from "../i18n/useI18n";
 type Props = {
   value: string;
   onChange: (value: string) => void;
+  label?: string;
 };
 
-export function SearchBar({ value, onChange }: Props) {
+export function SearchBar({ value, onChange, label }: Props) {
   const { copy } = useI18n();
+  const prompt = label ?? copy.searchPlaceholder;
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const hasValue = value.length > 0;
@@ -22,7 +24,7 @@ export function SearchBar({ value, onChange }: Props) {
       }}
     >
       <label htmlFor={inputId} className="sr-only">
-        {copy.searchPlaceholder}
+        {prompt}
       </label>
       <svg
         width="17"
@@ -58,7 +60,7 @@ export function SearchBar({ value, onChange }: Props) {
         dir="auto"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        placeholder={copy.searchPlaceholder}
+        placeholder={prompt}
         className="zanshin-search-input min-w-0 flex-1 bg-transparent text-[15px] text-sumi outline-none placeholder:text-ink-muted/68 jp-text-discipline"
       />
       {hasValue && (

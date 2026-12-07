@@ -46,12 +46,12 @@
    */
   --font-display:
     "Hiragino Mincho ProN", "Yu Mincho", "Shippori Mincho", "Noto Serif JP",
-    "Noto Serif", serif;
+    "Noto Serif", "Noto Serif CJK JP", serif;
   /* Book controls and previews refer to this name for the same Mincho stack. */
   --font-mincho: var(--font-display);
   --font-writing:
     "Hiragino Mincho ProN", "Yu Mincho", "Shippori Mincho", "Noto Serif JP",
-    "Noto Serif", serif;
+    "Noto Serif", "Noto Serif CJK JP", serif;
   --font-ui:
     "Hiragino Sans", "Noto Sans JP", system-ui, -apple-system,
     BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
