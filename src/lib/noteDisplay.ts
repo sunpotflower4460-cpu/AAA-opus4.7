@@ -10,7 +10,7 @@ function firstVisibleLine(text: string): string | null {
   return text.split(LINE_BREAKS).find(hasVisibleText)?.trim() ?? null;
 }
 
-export function getNoteHeading(note: Note): { text: string | null; source: "title" | "body" | "untitled" } {
+export function getNoteHeading(note: Pick<Note, "title" | "body">): { text: string | null; source: "title" | "body" | "untitled" } {
   if (hasVisibleText(note.title)) return { text: note.title, source: "title" };
   const line = firstVisibleLine(note.body);
   return { text: line, source: line === null ? "untitled" : "body" };

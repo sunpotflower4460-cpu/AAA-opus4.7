@@ -4,7 +4,7 @@
 
 **残心 綴り**
 
-やったことノートを開いたら、今日できたことを和紙のページにひとつ。日付に触れると、その日に残した言葉を読み返せます。
+やったことノートを開いたら、今日できたことを和紙のページにひとつ。好きな日にテーマを付け、月ごとの振り返りから、その日の言葉をもう一度開けます。
 
 自分の言葉を選び、紙と筆あとで整えて一冊に。綴じたときの文章を残し、あとから読み返し、作品として持ち出せます。
 
@@ -14,7 +14,7 @@
 
 **Zanshin Tsuzuri**
 
-Open the Done Notebook and jot down one thing you did today on a washi page. Choose a date to return to the words you left there.
+Jot down one thing you did today on a washi page in the Done Notebook. Give any day a theme, then browse by month to return to the words you left there.
 
 Choose your own words, give them paper and lettering, and gather them into a book. Keep the text as you bound it, return to it, and export a copy to keep.
 

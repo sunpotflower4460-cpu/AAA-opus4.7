@@ -211,7 +211,7 @@
         "aboutVersionDev"
       ],
       "review": "needs-review",
-      "fingerprint": "7970ec3c3c451f4954e4831df30ea277986652789f62183d1c6d4d687fd88e73",
+      "fingerprint": "84e35c31887cfaf4f98529db838c35d98dad38926caadabd7d856fe33dc99a23",
       "evidence": null,
       "sources": [
         "public/privacy.html",
@@ -241,6 +241,7 @@
         "tsuzuri.restoreFile",
         "tsuzuri.restorePlan",
         "tsuzuri.restoreNotesCount",
+        "tsuzuri.restoreThemesCount",
         "tsuzuri.restoreBooksCount",
         "tsuzuri.restoreCopies",
         "tsuzuri.restoreDetails",
@@ -266,7 +267,7 @@
         "tsuzuri.keepLocalEdition"
       ],
       "review": "needs-review",
-      "fingerprint": "96f341ec875106297f418e092c93794f9bf6b4ef56d200e9b69e748fb30edb81",
+      "fingerprint": "b0ffc7f00901da1af3031f6b861aceb0156b5a289c8f8fe3391c4ad62f2353d9",
       "evidence": null
     },
     {
@@ -527,7 +528,21 @@
         "tsuzuri.donePreviousWeek",
         "tsuzuri.doneNextWeek",
         "tsuzuri.doneWeek",
-        "tsuzuri.doneIndex",
+        "tsuzuri.doneDaily",
+        "tsuzuri.doneHistory",
+        "tsuzuri.doneSearch",
+        "tsuzuri.doneHistoryEmpty",
+        "tsuzuri.doneNoResults",
+        "tsuzuri.doneTheme",
+        "tsuzuri.doneAddTheme",
+        "tsuzuri.doneEditTheme",
+        "tsuzuri.doneSaveTheme",
+        "tsuzuri.doneRemoveTheme",
+        "tsuzuri.doneThemeChanged",
+        "tsuzuri.doneThemeBlocked",
+        "tsuzuri.doneThemePurchase",
+        "tsuzuri.doneThemeRemoving",
+        "tsuzuri.doneThemeRemoved",
         "tsuzuri.doneWrite",
         "tsuzuri.donePrompt",
         "tsuzuri.doneEmpty",
@@ -546,16 +561,21 @@
         "tsuzuri.doneSampleLetter",
         "tsuzuri.doneSampleWalk",
         "tsuzuri.doneSampleDesk",
+        "tsuzuri.doneSampleTheme",
+        "tsuzuri.doneSampleDeskTheme",
         "tsuzuri.doneSingle",
         "tsuzuri.doneCopyDay",
         "tsuzuri.doneSampleOnly"
       ],
       "sources": [
-        "src/tsuzuri/DoneNotebook.tsx"
+        "src/tsuzuri/DoneNotebook.tsx",
+        "src/tsuzuri/DoneHistory.tsx",
+        "src/tsuzuri/DoneThemeEditor.tsx",
+        "src/App.tsx"
       ],
       "review": "needs-review",
       "evidence": null,
-      "fingerprint": "9321d34c6ddc488c98c1a465f83666ffdbf68cd7e4af4341ab5fe5d57f4eba5b"
+      "fingerprint": "66871138da5d02450197baf691e3037ddc458824f25134d2befcb62fad094ac0"
     }
   ]
 }

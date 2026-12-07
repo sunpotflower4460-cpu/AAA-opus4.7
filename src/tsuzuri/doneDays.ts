@@ -1,5 +1,10 @@
 import type { Note } from "../types/note";
+import { hasVisibleText } from "../lib/noteDisplay";
 import { formatZanshinDate } from "../lib/zanshinDate";
+
+export type DoneEntry = Pick<Note, "id" | "title" | "body">;
+export type DonePage<Entry extends DoneEntry = Note> = { entries: Entry[]; theme?: Entry };
+export type ThemeSaveFailure = "blocked" | "changed" | "purchaseRequired";
 
 /** A page is a chosen Gregorian calendar date. Travelling must not move the entry. */
 export function localPageDay(now = new Date()): string {
@@ -33,15 +38,24 @@ export function pageWeek(day: string): (string | null)[] {
   return Array.from({ length: 7 }, (_, index) => offsetPageDay(day, index - mondayOffset));
 }
 
-export function donePages(notes: readonly Note[]): Map<string, Note[]> {
-  const pages = new Map<string, Note[]>();
-  for (const note of notes) {
-    if (!isPageDay(note.doneOn)) continue;
-    const entries = pages.get(note.doneOn);
-    if (entries) entries.push(note);
-    else pages.set(note.doneOn, [note]);
+export function doneThemeDay(note: Note): string | undefined {
+  if (note.doneOn === undefined && note.body === "" && isPageDay(note.doneThemeFor) && hasVisibleText(note.title)) {
+    return note.doneThemeFor;
   }
-  for (const entries of pages.values()) {
+}
+
+export function donePages(notes: readonly Note[]): Map<string, DonePage> {
+  const pages = new Map<string, DonePage>();
+  for (const note of notes) {
+    const themeDay = doneThemeDay(note);
+    const day = themeDay ?? note.doneOn;
+    if (!isPageDay(day)) continue;
+    const page = pages.get(day) ?? { entries: [] };
+    if (themeDay && !page.theme) page.theme = note;
+    else page.entries.push(note);
+    pages.set(day, page);
+  }
+  for (const { entries } of pages.values()) {
     entries.sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.id.localeCompare(b.id));
   }
   return pages;

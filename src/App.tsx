@@ -36,6 +36,7 @@ import { createUiPreferences, type UiPreferences } from "./lib/uiPreferences";
 import { UNDO_SECONDS } from "./lib/noteLimits";
 import type { ReadingPosition } from "./lib/readingPosition";
 import { getSaveFailureMessage } from "./lib/saveFailureUi";
+import { hasVisibleText } from "./lib/noteDisplay";
 import { subscribeToNativeAppState } from "./lib/nativeAppLifecycle";
 import { recordDraftRescue } from "./lib/draftRescue";
 import {
@@ -54,7 +55,7 @@ import { dataWriteAllowed, readDataEpoch } from "./lib/dataEpoch";
 import { tsuzuriMessages } from "./tsuzuri/messages";
 import DoneNotebook from "./tsuzuri/DoneNotebook";
 import { hasVerifiedPurchase } from "./tsuzuri/entitlements";
-import { isPageDay } from "./tsuzuri/doneDays";
+import { doneThemeDay, isPageDay, type ThemeSaveFailure } from "./tsuzuri/doneDays";
 
 const BookStudio = lazy(() => import("./tsuzuri/BookStudio"));
 
@@ -986,6 +987,29 @@ function NotesApp() {
     setView({ kind: "editor", id: note.id, origin: "new", blankEntry: doneOn ? note : undefined });
   }, [markNotesDirty, dataEpoch]);
 
+  const acceptNoteEdit = useCallback(
+    (original: Note, accepted: Note, replace: boolean) => {
+      if (original.title !== accepted.title || original.body !== accepted.body) {
+        const active = recoveryCandidateSourceRef.current;
+        let source = active;
+        if (active === "local" && localRecoveryCandidateRef.current === null) {
+          source = nativeOnlyCandidateRef.current === null ? "screen" : "native";
+        }
+        const edits = rescueEditsRef.current.get(source) ?? new Map<string, Note>();
+        edits.set(accepted.id, accepted);
+        rescueEditsRef.current.set(source, edits);
+      }
+      const snapshot = replace ? latestNotesRef.current.map((note) =>
+        note.id === accepted.id ? accepted : note,
+      ) : [accepted, ...latestNotesRef.current];
+      latestNotesRef.current = snapshot;
+      // A formatter can fail while rendering this very edit, before the layout effect runs.
+      recordCurrentDrafts(snapshot);
+      setNotes(snapshot);
+    },
+    [recordCurrentDrafts],
+  );
+
   const updateNote = useCallback(
     (id: string, patch: Partial<Pick<Note, "title" | "body" | "isFavorite">>) => {
       const stored = latestNotesRef.current.find((note) => note.id === id);
@@ -994,38 +1018,21 @@ function NotesApp() {
       if (!original || !markNotesDirty()) return;
       // 何か一つでも変更が入った新規は、「未操作」ではなく入力履歴のあるメモ。
       setUntouchedDraftId((current) => (current === id ? null : current));
-      const accepted = { ...original, ...patch, updatedAt: nowIso() };
-      if (original.title !== accepted.title || original.body !== accepted.body) {
-        const active = recoveryCandidateSourceRef.current;
-        let source = active;
-        if (active === "local" && localRecoveryCandidateRef.current === null) {
-          source = nativeOnlyCandidateRef.current === null ? "screen" : "native";
-        }
-        const edits = rescueEditsRef.current.get(source) ?? new Map<string, Note>();
-        edits.set(id, accepted);
-        rescueEditsRef.current.set(source, edits);
-      }
-      const snapshot = stored ? latestNotesRef.current.map((note) =>
-        note.id === id ? accepted : note,
-      ) : [accepted, ...latestNotesRef.current];
+      acceptNoteEdit(original, { ...original, ...patch, updatedAt: nowIso() }, !!stored);
       if (blank) setView({ kind: "editor", id, origin: "new" });
-      latestNotesRef.current = snapshot;
-      // A formatter can fail while rendering this very edit, before the layout effect runs.
-      recordCurrentDrafts(snapshot);
-      setNotes(snapshot);
     },
-    [markNotesDirty, recordCurrentDrafts, view],
+    [acceptNoteEdit, markNotesDirty, view],
   );
 
   const deleteNote = useCallback(
     (id: string) => {
-      const target = notes.find((note) => note.id === id);
+      const target = latestNotesRef.current.find((note) => note.id === id);
       if (!target) {
         setView({ kind: "list" });
-        return;
+        return false;
       }
 
-      if (!markNotesDirty()) return;
+      if (!markNotesDirty()) return false;
 
       // この削除が保存先へ確定するまで、「削除を保存できませんでした」と区別して伝えるための印。
       setDeleteUnconfirmed(true);
@@ -1038,9 +1045,29 @@ function NotesApp() {
         setLastDeleted(null);
       }, UNDO_TIMEOUT_MS);
       setView({ kind: "list" });
+      return true;
     },
-    [markNotesDirty, notes],
+    [markNotesDirty],
   );
+
+  const saveDoneTheme = useCallback((day: string, value: string, previous: Note | undefined): ThemeSaveFailure | null => {
+    if (!isPageDay(day) || !dataWriteAllowed(dataEpoch) || saveGuardRef.current ||
+        externalConflictRef.current || nativeRecoveryGateRef.current) return "blocked";
+    const snapshot = latestNotesRef.current;
+    const current = snapshot.find((note) => doneThemeDay(note) === day);
+    if (current?.id !== previous?.id || current?.title !== previous?.title || current?.updatedAt !== previous?.updatedAt) {
+      return "changed";
+    }
+    if (!current && !hasVerifiedPurchase() && !snapshot.some((note) => note.doneOn === day)) return "purchaseRequired";
+    const title = hasVisibleText(value) ? value : "";
+    if (title === (current?.title ?? "")) return null;
+    if (!title && current) return deleteNote(current.id) ? null : "blocked";
+    if (!markNotesDirty()) return "blocked";
+    const iso = nowIso();
+    const original = current ?? { id: createId(), title: "", body: "", createdAt: iso, updatedAt: iso, isFavorite: false, doneThemeFor: day };
+    acceptNoteEdit(original, { ...original, title, updatedAt: iso }, !!current);
+    return null;
+  }, [acceptNoteEdit, dataEpoch, deleteNote, markNotesDirty]);
 
   const undoDelete = useCallback(() => {
     if (!lastDeleted) return;
@@ -1060,7 +1087,14 @@ function NotesApp() {
     // 元に戻した時点で、削除は意図されていない。以後の失敗は通常の保存失敗として扱う。
     setDeleteUnconfirmed(false);
     const { note } = lastDeleted;
-    setNotes((prev) => (prev.some((item) => item.id === note.id) ? prev : [note, ...prev]));
+    setNotes((prev) => {
+      if (prev.some((item) => item.id === note.id)) return prev;
+      const themeDay = doneThemeDay(note);
+      if (themeDay && prev.some((item) => doneThemeDay(item) === themeDay)) {
+        return [{ ...note, doneOn: themeDay }, ...prev];
+      }
+      return [note, ...prev];
+    });
     setLastDeleted(null);
   }, [lastDeleted, markNotesDirty]);
 
@@ -1261,6 +1295,7 @@ function NotesApp() {
     }
   }, []);
 
+  const visibleNotes = useMemo(() => notes.filter((note) => !doneThemeDay(note)), [notes]);
   const currentNote = useMemo<Note | undefined>(() => {
     if (view.kind === "list") return undefined;
     return notes.find((note) => note.id === view.id) ?? (view.kind === "editor" ? view.blankEntry : undefined);
@@ -1287,6 +1322,11 @@ function NotesApp() {
     !externalConflict &&
     (nativeBackupErrorVersion === null || nativeBackupErrorVersion === editVersion);
   const canRetryNativeBackup = showNativeBackupWarning && nativeBackupRetryAllowed;
+  const c = tsuzuriMessages[locale];
+  const removedTheme = lastDeleted && doneThemeDay(lastDeleted.note);
+  const undoMessage = removedTheme
+    ? (deleteUnconfirmed ? c.doneThemeRemoving : c.doneThemeRemoved)
+    : (deleteUnconfirmed ? copy.undoDeletePending : copy.undoDeleteMessage);
 
   // 比較画面に出す候補を、イベントの中で組み立てる（描画中に ref を読まない）。
   // 開いた時点の内容を並べるだけで、保存内容は変えない。
@@ -1350,7 +1390,7 @@ function NotesApp() {
   return (
     <AppShell>
       {bookStudio && <Suspense fallback={<div role="status" className="ts-dialog">{tsuzuriMessages[locale].loading}</div>}>
-        <BookStudio notes={notes} notesReady={!loadError && !externalConflict && nativeRecoveryStatus === "idle" && !showGlobalSaveFailure}
+        <BookStudio notes={visibleNotes} notesReady={!loadError && !externalConflict && nativeRecoveryStatus === "idle" && !showGlobalSaveFailure}
           epoch={dataEpoch} initialNote={bookStudio.initialNote} onCheckNotes={checkBookSource} onNotesApplied={applyCleanRemoteNotes}
           onCreateNote={() => {
             setBookStudio(null);
@@ -1647,7 +1687,7 @@ function NotesApp() {
           className="zanshin-undo-toast fixed inset-x-gr-4 bottom-[max(env(safe-area-inset-bottom),89px)] z-30 flex items-center justify-between gap-gr-3 border border-[color:var(--color-line)] bg-paper px-gr-4 py-gr-2 text-[13px] shadow-paper-hover animate-softUp"
           style={{ borderRadius: "7px 13px 8px 11px" }}
         >
-          <span className="font-mincho text-sumi/88 jp-text-discipline">{deleteUnconfirmed ? copy.undoDeletePending : copy.undoDeleteMessage}</span>
+          <span className="font-mincho text-sumi/88 jp-text-discipline">{undoMessage}</span>
           <button
             type="button"
             onClick={undoDelete}
@@ -1662,7 +1702,7 @@ function NotesApp() {
       {notebookOpen && <div hidden={view.kind !== "list" && !!currentNote}>
         <DoneNotebook notes={notes} active={view.kind === "list" || !currentNote}
           ready={!loadError && !externalConflict && !archiveFull && !showGlobalSaveFailure && !showNativeBackupWarning && nativeRecoveryStatus === "idle"}
-          onWrite={createNote} onRead={(id) => setView({ kind: "read", id })}
+          onWrite={createNote} onSaveTheme={saveDoneTheme} onRead={(id) => setView({ kind: "read", id })}
           onClose={() => {
             setNotebookOpen(false);
             requestAnimationFrame(() => document.getElementById("done-notebook-entry")?.focus({ preventScroll: true }));
@@ -1671,7 +1711,7 @@ function NotesApp() {
       {view.kind === "list" || !currentNote ? (
         !notebookOpen && <>
           <NotesList
-            notes={notes}
+            notes={visibleNotes}
             monetization={monetization}
             query={searchQuery}
             onQueryChange={setSearchQuery}
