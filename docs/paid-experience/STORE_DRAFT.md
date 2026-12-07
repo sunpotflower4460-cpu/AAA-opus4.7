@@ -4,17 +4,21 @@
 
 **残心 綴り**
 
+やったことノートを開いたら、今日できたことを和紙のページにひとつ。日付に触れると、その日に残した言葉を読み返せます。
+
 自分の言葉を選び、紙と筆あとで整えて一冊に。綴じたときの文章を残し、あとから読み返し、作品として持ち出せます。
 
-メモ、基本の一冊、全文の基本PDF、原文の取り出し、バックアップと復元は無料です。追加の紙や筆あと、自分の仕立て、複数冊の制作、作品出力は、対応する版で一つの買い切り商品として提供します。
+メモ、基本の一冊、全文の基本PDF、原文の取り出し、バックアップと復元は無料です。やったことノートへの新規記録、追加の紙や筆あと、自分の仕立て、複数冊の制作、作品出力は、対応する版で一つの買い切り商品として提供します。
 
 ## English
 
 **Zanshin Tsuzuri**
 
+Open the Done Notebook and jot down one thing you did today on a washi page. Choose a date to return to the words you left there.
+
 Choose your own words, give them paper and lettering, and gather them into a book. Keep the text as you bound it, return to it, and export a copy to keep.
 
-Write and read notes, make a basic book, export a full-text basic PDF, and back up or restore your writing for free. Supported versions offer additional materials, saved styles, multiple books, and styled exports in one purchase.
+Write and read notes, make a basic book, export a full-text basic PDF, and back up or restore your writing for free. Supported versions include personal Done Notebook entries, additional materials, saved styles, multiple books, and styled exports in one purchase.
 
 ## 掲載に必要な証拠
 

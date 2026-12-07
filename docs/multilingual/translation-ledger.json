@@ -211,7 +211,7 @@
         "aboutVersionDev"
       ],
       "review": "needs-review",
-      "fingerprint": "63d01af0a21e03f11b2ba05012c8f0636134dda29a63f75181e552a11fbc9123",
+      "fingerprint": "7970ec3c3c451f4954e4831df30ea277986652789f62183d1c6d4d687fd88e73",
       "evidence": null,
       "sources": [
         "public/privacy.html",
@@ -299,7 +299,7 @@
         "tsuzuri.aboutTsuzuri"
       ],
       "review": "needs-review",
-      "fingerprint": "86605a6395a24ba43173fbd3574be2149f3eb9eb90758c3edd09cbb3ff1dd1e2",
+      "fingerprint": "98b08984c23e5f88e48b8effe4155333e1259bb74fb7dbb01f5e2cf57110856f",
       "evidence": null
     },
     {
@@ -514,6 +514,48 @@
       "review": "needs-review",
       "fingerprint": "a12ada9c4071f990d9f48ab3241999db256f28499275d40788f1c87a70430f9b",
       "evidence": null
+    },
+    {
+      "id": "done-notebook",
+      "contract": "日付別の個人記録、購入前の一時見本、記入と読み返しを区別する。",
+      "messages": [
+        "tsuzuri.doneNotebook",
+        "tsuzuri.doneBack",
+        "tsuzuri.doneHome",
+        "tsuzuri.doneToday",
+        "tsuzuri.donePickDate",
+        "tsuzuri.donePreviousWeek",
+        "tsuzuri.doneNextWeek",
+        "tsuzuri.doneWeek",
+        "tsuzuri.doneIndex",
+        "tsuzuri.doneWrite",
+        "tsuzuri.donePrompt",
+        "tsuzuri.doneEmpty",
+        "tsuzuri.doneCount",
+        "tsuzuri.doneSample",
+        "tsuzuri.doneTry",
+        "tsuzuri.doneTrialLabel",
+        "tsuzuri.doneTrialAdd",
+        "tsuzuri.doneTrialHint",
+        "tsuzuri.doneTrialAdded",
+        "tsuzuri.doneIncluded",
+        "tsuzuri.donePersonal",
+        "tsuzuri.doneKeep",
+        "tsuzuri.donePreview",
+        "tsuzuri.doneSampleTea",
+        "tsuzuri.doneSampleLetter",
+        "tsuzuri.doneSampleWalk",
+        "tsuzuri.doneSampleDesk",
+        "tsuzuri.doneSingle",
+        "tsuzuri.doneCopyDay",
+        "tsuzuri.doneSampleOnly"
+      ],
+      "sources": [
+        "src/tsuzuri/DoneNotebook.tsx"
+      ],
+      "review": "needs-review",
+      "evidence": null,
+      "fingerprint": "9321d34c6ddc488c98c1a465f83666ffdbf68cd7e4af4341ab5fe5d57f4eba5b"
     }
   ]
 }

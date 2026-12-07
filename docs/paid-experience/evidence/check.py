@@ -21,6 +21,10 @@ AFTER = "Afterword · あとがき  \n"
 PRIMARY = "zanshin.notes.v1"
 COPY = {
     "ja": {
+        "notebook": "やったことノート", "practice": "試し書きする", "practice_field": "試し書きの本文",
+        "add_practice": "見本に記す", "close_notebook": "メモ一覧へ",
+        "purchase_info": "買い切りの内容を確認", "test_purchase": "残心 綴りを購入 · TEST", "restore_purchase": "購入を復元",
+        "personal": "自分のノートを開く", "write_entry": "ひとつ書き留める", "back_to_notebook": "ノートに戻る",
         "shelf": "メモを本にする", "new": "メモを書く", "first": "最初のメモを書く", "body": "本文", "notes": "一覧へ",
         "make": "メモを選ぶ", "untitled": "無題", "next": "仕上がりを見る", "bind": "本を保存",
         "select": "メモを選ぶ", "book_title": "本の題名", "own_books": "作った本",
@@ -38,6 +42,10 @@ COPY = {
         "txt": "原文をTXTで取り出す", "other_exports": "ほかの書き出し", "erase_done": "端末内の文章データを削除しました。",
     },
     "en": {
+        "notebook": "Done Notebook", "practice": "Try writing", "practice_field": "Sample entry",
+        "add_practice": "Add to sample", "close_notebook": "Back to notes",
+        "purchase_info": "See the one-time purchase", "test_purchase": "Buy Zanshin Tsuzuri · TEST", "restore_purchase": "Restore purchase",
+        "personal": "Open my notebook", "write_entry": "Write an entry", "back_to_notebook": "Back to notebook",
         "shelf": "Make a book from notes", "new": "New note", "first": "Write your first note", "body": "Note text", "notes": "Back to notes",
         "make": "Choose notes", "untitled": "Untitled", "next": "Preview book", "bind": "Save book",
         "select": "Choose notes", "book_title": "Book title", "own_books": "Your books",
@@ -67,6 +75,54 @@ def save_file(page, copy, key, path):
     captured.value.save_as(path)
 
 
+def run_notebook_purchase(browser, url, locale):
+    copy = COPY[locale]
+    context = browser.new_context(locale=locale, timezone_id="America/Los_Angeles", viewport={"width": 320, "height": 812})
+    context.add_init_script(path=Path(__file__).with_name("notebook-native-fixture.js"))
+    page = context.new_page()
+    page.set_default_timeout(10000)
+    page.goto(url)
+    click(page, copy, "notebook")
+    day = page.locator(".dn-pick input")
+    day.fill("2024-02-29")
+    click(page, copy, "practice")
+    page.get_by_role("textbox", name=copy["practice_field"]).fill(BODY)
+    click(page, copy, "add_practice")
+    click(page, copy, "purchase_info")
+    click(page, copy, "test_purchase")
+    expect(page.get_by_role("button", name=copy["purchase_info"])).to_be_focused()
+    expect(day).to_have_value("2024-02-29")
+    assert page.locator(".dn-words").text_content() == BODY
+    click(page, copy, "purchase_info")
+    page.evaluate("notebookFixture.outcome = 'verified'")
+    click(page, copy, "test_purchase" if locale == "ja" else "restore_purchase")
+    click(page, copy, "personal")
+    expect(page.locator(".dn-empty")).to_be_visible()
+    click(page, copy, "write_entry")
+    editor = page.get_by_role("textbox", name=copy["body"], exact=True)
+    expect(editor).to_be_focused()
+    assert page.evaluate("(key) => localStorage.getItem(key)", PRIMARY) in (None, "[]")
+    page.evaluate("notebookFixture.notify('revoked')")
+    editor.fill(BODY)
+    page.wait_for_function("""([key, body]) => {
+      const primary = JSON.parse(localStorage.getItem(key) || '[]');
+      const mirror = JSON.parse(notebookFixture.files.get('zanshin/notes.snapshot.v1.json') || '[]');
+      return [primary, mirror].every(notes => notes.some(note => note.doneOn === '2024-02-29' && note.body === body));
+    }""", arg=[PRIMARY, BODY])
+    click(page, copy, "back_to_notebook")
+    expect(page.get_by_role("button", name=copy["write_entry"], exact=True)).to_have_count(0)
+    page.locator("button.dn-line").click()
+    assert page.locator(".read-mode-body").text_content() == BODY
+    click(page, copy, "back_to_notebook")
+    expect(page.locator("button.dn-line")).to_be_focused()
+    page.evaluate("document.documentElement.style.fontSize='200%'")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    assert page.locator(".dn-week-name").evaluate_all(
+        "(days) => days.every(el => el.getBoundingClientRect().width <= el.parentElement.clientWidth + 1)")
+    context.close()
+    print(f"{locale}: simulated purchase cancellation, verification, revocation during input, native mirror, and 200% weekdays")
+
+
 def run_ui(browser, url, out, locale):
     copy = COPY[locale]
     context = browser.new_context(locale=locale, viewport={"width": 390, "height": 844}, accept_downloads=True)
@@ -75,6 +131,20 @@ def run_ui(browser, url, out, locale):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url)
+    click(page, copy, "notebook")
+    page.locator(".dn-pick input").fill("2024-02-29")
+    click(page, copy, "practice")
+    page.get_by_role("textbox", name=copy["practice_field"], exact=True).fill(BODY)
+    click(page, copy, "add_practice")
+    assert page.locator(".dn-words").text_content() == BODY
+    click(page, copy, "close_notebook")
+    expect(page.get_by_role("button", name=copy["notebook"], exact=True)).to_be_focused()
+    click(page, copy, "notebook")
+    page.locator(".dn-pick input").fill("2024-02-29")
+    expect(page.locator(".dn-empty")).to_be_visible()
+    assert page.evaluate("(key) => localStorage.getItem(key)", PRIMARY) is None
+    click(page, copy, "close_notebook")
+    print(f"{locale}: dated practice retains the full text for this visit and leaves personal storage untouched")
     click(page, copy, "shelf")
     expect(page.get_by_role("button", name=copy["sample_a"], exact=True)).to_be_visible()
     sample_pdf = page.get_by_role("button", name=copy["sample_pdf"], exact=True)
@@ -452,6 +522,7 @@ def main():
         print(f"{browser.browser_type.name} {browser.version} at {urljoin(args.origin, '/')}")
         for locale in ("ja", "en"):
             run_ui(browser, args.origin, args.output, locale)
+            run_notebook_purchase(browser, args.origin, locale)
         run_free_brush(browser, args.origin)
         run_restore_polish(browser, args.origin)
         run_reader_navigation(browser, args.origin, args.output)
