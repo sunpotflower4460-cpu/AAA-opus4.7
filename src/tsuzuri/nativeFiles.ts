@@ -1,45 +1,16 @@
 import { Capacitor } from "@capacitor/core";
-import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
+import { Directory, Filesystem } from "@capacitor/filesystem";
 import { dataWriteAllowed } from "../lib/dataEpoch";
 import type { Library } from "./model";
 import { confirmLibraryMirror, readLibraryRecords, sameLibrary, stamp } from "./repository";
 import { validLibrary } from "./validation";
+import { isMissingFile, readNativeText, removeNativeText, writeNativeText } from "./nativeStorage";
 
-const DIRECTORY = Directory.LibraryNoCloud;
 const CURRENT = "zanshin/books.snapshot.v1.json";
 const PREVIOUS = "zanshin/books.snapshot.previous.v1.json";
 const DAMAGED = "zanshin/books.snapshot.damaged.v1.json";
-const ERASE = "zanshin/erase.pending.v1";
 export const EXPORT_DIRECTORY = "zanshin-exports";
 let pending: Promise<unknown> = Promise.resolve();
-
-function missing(error: unknown): boolean {
-  return !!error && typeof error === "object" && "code" in error && error.code === "OS-PLUG-FILE-0008";
-}
-
-async function read(path: string) {
-  try {
-    const file = await Filesystem.readFile({ path, directory: DIRECTORY, encoding: Encoding.UTF8 });
-    if (typeof file.data !== "string") throw new Error("nativeRead");
-    return file.data;
-  } catch (error) {
-    if (missing(error)) return null;
-    throw error;
-  }
-}
-
-async function write(path: string, data: string) {
-  await Filesystem.writeFile({ path, data, directory: DIRECTORY, encoding: Encoding.UTF8, recursive: true });
-}
-
-async function remove(path: string) {
-  try {
-    await Filesystem.deleteFile({ path, directory: DIRECTORY });
-  } catch (error) {
-    if (!missing(error)) throw error;
-  }
-  if (await read(path) !== null) throw new Error("nativeErase");
-}
 
 function decode(raw: string | null): Library | null {
   if (raw === null) return null;
@@ -51,17 +22,17 @@ function decode(raw: string | null): Library | null {
 export async function nativeLibraryCheck(current?: Library) {
   if (!Capacitor.isNativePlatform()) return null;
   await pending;
-  const actual = await read(CURRENT);
+  const actual = await readNativeText(CURRENT);
   let prior: Library | null;
   try {
     prior = decode(actual);
   } catch {
-    const previous = decode(await read(PREVIOUS));
+    const previous = decode(await readNativeText(PREVIOUS));
     if (previous) return previous;
     throw new Error("invalidLibrary");
   }
   if (!prior) {
-    const previous = decode(await read(PREVIOUS));
+    const previous = decode(await readNativeText(PREVIOUS));
     if (previous && (!current || !sameLibrary(current, previous))) return previous;
     if (current && !await mirrorLibrary(current, undefined, true)) throw new Error("nativeBackupFailed");
     return null;
@@ -81,7 +52,7 @@ export function mirrorLibrary(library: Library, epoch?: string | null, allowMiss
     if (!dataWriteAllowed(epoch)) return false;
     const records = await readLibraryRecords();
     if (!records.current || !sameLibrary(records.current, library)) return false;
-    const raw = await read(CURRENT);
+    const raw = await readNativeText(CURRENT);
     let current: Library | null;
     try {
       current = decode(raw);
@@ -101,14 +72,14 @@ export function mirrorLibrary(library: Library, epoch?: string | null, allowMiss
     if (!current && !allowMissing) return false;
     if (raw !== null) {
       // Preserve the previous generation or the original unreadable bytes.
-      if (current) await write(PREVIOUS, raw);
+      if (current) await writeNativeText(PREVIOUS, raw);
       else {
-        const saved = await read(DAMAGED);
+        const saved = await readNativeText(DAMAGED);
         const copies: string[] = saved === null ? [] : JSON.parse(saved);
-        if (!copies.includes(raw)) await write(DAMAGED, JSON.stringify([...copies, raw]));
+        if (!copies.includes(raw)) await writeNativeText(DAMAGED, JSON.stringify([...copies, raw]));
       }
     }
-    await write(CURRENT, JSON.stringify(library));
+    await writeNativeText(CURRENT, JSON.stringify(library));
     if (epoch !== undefined) await confirmLibraryMirror(library, epoch);
     return true;
   });
@@ -117,30 +88,18 @@ export function mirrorLibrary(library: Library, epoch?: string | null, allowMiss
 }
 
 export async function readNativeBookRecoveryCopies(): Promise<string | null> {
-  return Capacitor.isNativePlatform() ? read(DAMAGED) : null;
-}
-
-export async function readEraseMarker(): Promise<string | null> {
-  return Capacitor.isNativePlatform() ? read(ERASE) : null;
-}
-
-export async function markNativeErase(id: string): Promise<void> {
-  if (Capacitor.isNativePlatform()) await write(ERASE, id);
+  return Capacitor.isNativePlatform() ? readNativeText(DAMAGED) : null;
 }
 
 export async function eraseNativeBooksAndExports() {
   if (!Capacitor.isNativePlatform()) return;
   await pending;
-  await remove(CURRENT);
-  await remove(PREVIOUS);
-  await remove(DAMAGED);
+  await removeNativeText(CURRENT);
+  await removeNativeText(PREVIOUS);
+  await removeNativeText(DAMAGED);
   try {
     await Filesystem.rmdir({ path: EXPORT_DIRECTORY, directory: Directory.Cache, recursive: true });
   } catch (error) {
-    if (!missing(error)) throw error;
+    if (!isMissingFile(error)) throw error;
   }
-}
-
-export async function clearNativeEraseMarker(): Promise<void> {
-  if (Capacitor.isNativePlatform()) await remove(ERASE);
 }

@@ -3,7 +3,6 @@
  *
  * 1. カード/検索バー/入力面の虹色ムラを無彩色〜茶系に抑える
  * 2. 検索バー右端のテクスチャ見切れを防ぐ
- * 3. 円相ロゴの金点を非常にゆっくり円周上で回す
  */
 
 .paper-card,
@@ -72,33 +71,4 @@ body::after {
 .zanshin-search-bar::after {
   border-radius: inherit;
   inset: 0;
-}
-
-.zanshin-logo-mark {
-  overflow: visible;
-}
-
-.zanshin-logo-dot-orbit {
-  transform-box: view-box;
-  transform-origin: 32px 32px;
-  animation: zanshinLogoOrbit 16s linear infinite;
-}
-
-.zanshin-logo-dot {
-  filter: none;
-}
-
-@keyframes zanshinLogoOrbit {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .zanshin-logo-dot-orbit {
-    animation: none !important;
-  }
 }

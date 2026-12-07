@@ -23,6 +23,7 @@ type Props = {
   onQueryChange: (query: string) => void;
   onOpen: (id: string) => void;
   onCreate: () => void;
+  canCreate: boolean;
   onOpenPremium: () => void;
   /** 「このアプリについて」を開く */
   onOpenAbout?: (trigger: HTMLButtonElement) => void;
@@ -30,8 +31,6 @@ type Props = {
   onRestorePurchase: () => void | Promise<void>;
 };
 
-const MAX_STAGGERED_ITEMS = 6;
-const STAGGER_STEP_MS = 40;
 const RESULT_ANNOUNCE_DELAY_MS = 600;
 
 export function NotesList({
@@ -41,19 +40,20 @@ export function NotesList({
   onQueryChange,
   onOpen,
   onCreate,
+  canCreate,
   onOpenPremium,
   onRestorePurchase,
   onOpenAbout,
   onOpenBooks,
 }: Props) {
   const { copy, locale, preferences } = useI18n();
-  const formatCreationDate = makeNoteDateFormatter({ formatLocale: locale });
+  const formatCreationDate = useMemo(() => makeNoteDateFormatter({ formatLocale: locale }), [locale]);
+  const isSearching = normalizeSearchQuery(query).length > 0;
   const visible = useMemo(() => {
-    return sortNotes(notes.filter((note) => matchesNote(note, query)));
-  }, [notes, query]);
+    return sortNotes(isSearching ? notes.filter((note) => matchesNote(note, query)) : notes);
+  }, [notes, query, isSearching]);
 
   const isEmpty = visible.length === 0;
-  const isSearching = normalizeSearchQuery(query).length > 0;
   // 通常状態（メモが1件以上、検索していない）では、導入の短冊を毎回先頭に置かず、メモへ早く届く（D01）。
   const showIntro = notes.length === 0;
 
@@ -79,7 +79,7 @@ export function NotesList({
     PREMIUM_ENABLED && !isSearching && (visible.length > 1 || monetization.isPremium);
 
   return (
-    <div className="zanshin-home flex flex-1 flex-col gap-gr-5 pt-gr-3 animate-washiFade" data-intro={showIntro ? "" : undefined}>
+    <div className="zanshin-home flex flex-1 flex-col gap-gr-5 pt-gr-3" data-intro={showIntro ? "" : undefined}>
       <header className="zanshin-home-header relative pt-gr-3">
         {onOpenAbout && (
           <button
@@ -99,10 +99,8 @@ export function NotesList({
         )}
         <div className="mx-auto flex w-full max-w-[390px] flex-col items-center gap-gr-3 text-center">
           <div className="zanshin-app-title-block flex flex-col items-center gap-gr-2">
-            <ZanshinMark size={32} className="text-sumi/82" />
-            <h1 className="font-mincho text-[26px] leading-none tracking-[0.2em] text-sumi">
-              {copy.appName}
-            </h1>
+            <ZanshinMark />
+            <h1 className="zanshin-wordmark">{copy.appName}</h1>
           </div>
           {showIntro && <ZanshinPaperSlip lines={copy.taglineLines} />}
         </div>
@@ -137,14 +135,8 @@ export function NotesList({
           <EmptyState searching={isSearching} />
         ) : (
           <ul className="flex flex-col gap-gr-3">
-            {visible.map((note, index) => (
-              <li
-                key={note.id}
-                className="animate-fadeIn"
-                style={{
-                  animationDelay: `${Math.min(index, MAX_STAGGERED_ITEMS) * STAGGER_STEP_MS}ms`,
-                }}
-              >
+            {visible.map((note) => (
+              <li key={note.id}>
                 <NoteCard note={note} onOpen={onOpen} query={query} formatCreationDate={formatCreationDate} />
               </li>
             ))}
@@ -176,6 +168,8 @@ export function NotesList({
       <button
         type="button"
         onClick={onCreate}
+        disabled={!canCreate}
+        aria-describedby={!canCreate ? "zanshin-native-verification" : undefined}
         aria-label={copy.newNote}
         title={copy.newNote}
         className="
@@ -184,8 +178,8 @@ export function NotesList({
           z-10 flex h-[55px] min-w-[55px] items-center justify-center gap-gr-2
           rounded-full text-washi
           transition-soft
-          hover:-translate-y-[1px]
-          active:translate-y-0 active:scale-95
+          enabled:hover:-translate-y-[1px]
+          enabled:active:translate-y-0 enabled:active:scale-95 disabled:opacity-60
         "
         style={{
           backgroundColor: "rgba(31, 27, 24, 0.92)",

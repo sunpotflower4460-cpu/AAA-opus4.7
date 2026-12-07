@@ -1373,6 +1373,7 @@ function NotesApp() {
         <div className="zanshin-notices mx-auto flex w-full max-w-[560px] flex-col gap-gr-2 pt-gr-2">
           {nativeRecoveryStatus === "checking" && (
             <div
+              id="zanshin-native-verification"
               data-testid="native-recovery-checking"
               role="status"
               aria-live="polite"
@@ -1385,6 +1386,7 @@ function NotesApp() {
 
           {nativeRecoveryStatus === "error" && (
             <div
+              id="zanshin-native-verification"
               data-testid="native-recovery-error"
               role="alert"
               aria-live="assertive"
@@ -1653,6 +1655,7 @@ function NotesApp() {
             onQueryChange={setSearchQuery}
             onOpen={openNote}
             onCreate={createNote}
+            canCreate={nativeRecoveryStatus === "idle"}
             onOpenPremium={openPremiumSheet}
             onRestorePurchase={handleRestore}
             onOpenBooks={openBooks}

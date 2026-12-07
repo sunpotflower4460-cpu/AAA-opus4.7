@@ -1,49 +1,28 @@
-type Props = {
-  size?: number;
-  className?: string;
-  /** 円相を「呼吸」させるか */
-  breathing?: boolean;
-};
-
-/**
- * 残心マーク — 円相（ensō）に金の小さな点を添えた、控えめなシンボル。
- * 派手にせず、静けさを壊さないように描く。
- */
-export function ZanshinMark({
-  size = 34,
-  className,
-  breathing = false,
-}: Props) {
+export function ZanshinMark() {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 64 64"
-      aria-hidden="true"
-      focusable="false"
-      className={[
-        "zanshin-logo-mark block",
-        breathing ? "animate-breath" : "",
-        className ?? "",
-      ].join(" ")}
-    >
-      <circle
-        cx="32"
-        cy="32"
-        r="22"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeDasharray="128 14"
-        transform="rotate(-22 32 32)"
-        opacity="0.85"
-      />
-      <g className="zanshin-logo-dot-orbit">
-        <circle className="zanshin-logo-dot" cx="32" cy="10" r="2.2" fill="#C9A646" />
-      </g>
+    <svg width="46" height="46" viewBox="0 0 64 64" aria-hidden="true" focusable="false" className="block text-sumi">
+      <path fill="currentColor" opacity=".27"
+        d="M46 10.9C42 6.7 32 6.1 25.2 9.1 15.3 13.1 10.2 19.9 7.5 29.6
+        5.8 36.6 7.3 45.1 11.7 50.1 16.5 56.4 23.8 59.6 31.8 59.4
+        44.3 59.8 54 53.5 57.3 44.6 61.6 35.5 56.6 25.6 52 21.1
+        55.1 29.2 54.4 36.9 50.6 43.8 46 52.1 36 55.3 27.7 53.4
+        18.1 51.8 12.4 45 12.5 36 12.8 25.5 21.2 15.1 32 11.5
+        36.6 9.6 42 9.7 46 10.9Z" />
+      <path fill="currentColor" fillRule="evenodd"
+        d="M45 10.5C41.8 8.6 38.6 7.9 34.1 8.4 26.8 8.4 19.4 12.1 14.8 17.7
+        L13.9 18.1 13.5 19.4C10.3 23.3 7.8 30.8 8.3 36.8L8.1 39.3 8.7 40
+        C9 46.3 12.8 51.2 17.5 54.8L19.2 55 20.4 56.2C24.5 58.6 29 58.8 33.2 58.3
+        L35.5 58.7 37.1 58C44.8 57.4 51.5 52.2 55.3 45.9L55.7 44.4 56.4 43.8
+        C58.3 37.7 57.5 29.7 51.8 21.8 54.3 27.1 54.3 31.8 52.8 36
+        L52.9 37 52.1 38.3C49.9 43.9 44 49 38 50.4 32.5 52.3 26.6 51.5 22.2 48.5
+        L20.8 47.9 20.7 47.3C16.6 44.7 14.6 41 14.6 35.3
+        C14.1 26.4 20 18.4 27.5 13.9L29.7 13 30.4 12.2C36.4 9.7 40.8 9.4 45 10.5Z
+        M13.3 22.7C15 20 18.1 16.9 21.4 15.2 19.4 16.7 16.1 19.8 13.3 22.7Z
+        M45 53.8C48.2 51.6 50.4 49 51.7 46.9 50.4 49.9 48.5 52.1 45 53.8Z" />
+      <path fill="none" stroke="currentColor" strokeWidth=".7" strokeLinecap="round" opacity=".55"
+        d="M8.2 28.2c1-4.1 2.9-7.9 5.3-10.2m-.8 32.2c2 2.4 4.3 4.1 7.8 5.6m18.3 2.1c4.6-1.1 7.9-3 10.8-5.2m5.8-22.8c1.2 3.9 1.5 7.1.7 10.7" />
+      <circle cx="48.8" cy="14.9" r="2.8" fill="#ae8239" />
+      <path d="M47.1 14.4a1.8 1.8 0 0 1 3-1.2 2.8 2.8 0 0 0-3 1.2Z" fill="#ecd092" />
     </svg>
   );
 }
-
-export default ZanshinMark;

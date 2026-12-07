@@ -98,14 +98,13 @@ html[data-brush="tegaki"] {
   --font-brush: "Klee One", var(--font-writing);
 }
 
-/* 書いた言葉・ロゴ・詩的コピーにだけ適用。ボタンや補助文は読みやすさ優先で据え置く。 */
+/* 書いた言葉・詩的コピー・筆あとの見本に適用する。 */
 .note-title-input,
 .writing-textarea,
 .read-mode-title,
 .read-mode-body,
 .zanshin-note-card__title,
 .zanshin-note-card__preview,
-.zanshin-app-title-block h1,
 .zanshin-main-copy,
 .zanshin-brush-sample {
   font-family: var(--font-brush) !important;
@@ -245,6 +244,26 @@ html[data-brush="tegaki"] {
 .zanshin-app-title-block h1 {
   color: var(--ink);
   text-shadow: none !important;
+}
+
+/* Yuji Mai の「残心」と Zanshin の字形だけを同梱する。 */
+@font-face {
+  font-family: "Zanshin Wordmark";
+  src: url("./assets/zanshin-wordmark.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+.zanshin-wordmark {
+  font: 400 clamp(1.875rem, 7vw, 2.125rem)/1.2 "Zanshin Wordmark", var(--font-display);
+  letter-spacing: .06em;
+}
+
+.zanshin-wordmark:lang(en) { letter-spacing: .025em; }
+
+@media (forced-colors: active) {
+  .zanshin-app-title-block .zanshin-wordmark { -webkit-text-fill-color: CanvasText; }
 }
 
 /* 紙の濃淡が墨を透かして見えるように、紙の上へ乗算で重ねる。 */

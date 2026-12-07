@@ -74,7 +74,7 @@ export function ReadMode({ note, backLabel, onBack, onEdit, position, onBind }: 
   const back = backLabel ?? copy.back;
 
   return (
-    <div className="read-mode-shell mx-auto flex min-h-full w-full max-w-[560px] flex-1 flex-col pt-gr-3 animate-washiFade">
+    <div className="read-mode-shell mx-auto flex min-h-full w-full max-w-[560px] flex-1 flex-col pt-gr-3">
       <header className="zanshin-screen-bar flex items-center justify-between gap-gr-4">
         <button
           type="button"

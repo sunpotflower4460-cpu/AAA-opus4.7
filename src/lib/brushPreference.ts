@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { loadBrushFont } from "./brushFonts";
 import { readDisplaySetting, writeDisplaySetting } from "./displayStorage";
 
 /**
@@ -29,6 +30,7 @@ const listeners = new Set<() => void>();
 function applyToDocument(id: BrushId) {
   if (typeof document === "undefined") return;
   document.documentElement.setAttribute("data-brush", id);
+  void loadBrushFont(id);
 }
 
 /** 描画前（main.tsx）に呼び、初回表示で字体が切り替わるちらつきを防ぐ。 */

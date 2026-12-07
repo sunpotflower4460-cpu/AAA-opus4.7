@@ -1,4 +1,5 @@
-import { useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useSyncExternalStore, type CSSProperties } from "react";
+import { loadBrushFont } from "../lib/brushFonts";
 import { readDisplaySetting, writeDisplaySetting } from "../lib/displayStorage";
 import { notePaperPosition } from "../lib/inkJitter";
 import { brushFamily, paperGrain, paperId, paperTexture, PAPERS } from "./catalog";
@@ -55,7 +56,10 @@ export function useEverydaySurface(writing: boolean, noteId: string) {
   const prefs = useEveryday();
   const paper = PAPERS[paperId(prefs.paper)];
   const texture = paperTexture(prefs.paper);
-  const useBrush = prefs.brush && (!writing || prefs.write);
+  const brush = !writing || prefs.write ? prefs.brush : null;
+  useEffect(() => {
+    if (brush) void loadBrushFont(brush);
+  }, [brush]);
   const showTexture = !prefs.subdued && !prefs.dark;
   const style = {
     "--note-paper-position": notePaperPosition(noteId),
@@ -64,7 +68,7 @@ export function useEverydaySurface(writing: boolean, noteId: string) {
     "--ts-everyday-edge": showTexture ? "var(--washi-edge)" : "none",
     "--ts-everyday-grain": showTexture ? `url("${paperGrain(prefs.paper)}")` : "none",
     "--ts-everyday-texture": texture && showTexture ? `url("${texture}")` : "none",
-    "--font-brush": useBrush ? brushFamily(prefs.brush!) : undefined,
+    "--font-brush": brush ? brushFamily(brush) : undefined,
   } as CSSProperties;
   return { "data-ts-everyday": texture || !showTexture ? "" : undefined, style };
 }

@@ -1,3 +1,4 @@
+import { loadBrushFont } from "../lib/brushFonts";
 import { ALL_BRUSHES, BRUSH_FILES, PAPERS, WASHI_GRAIN_SIZE, brushFamily, paperGrain, paperGrainOffset, paperId, paperTexture } from "./catalog";
 import { fileBlob } from "./exportFile";
 import { layoutPages, paintText, type Layout, type VerticalPunctuation } from "./pageLayout";
@@ -113,8 +114,8 @@ function fontSample({ cover, text }: Parameters<typeof layoutPages>[1]) {
 export async function prepareLayout(options: Parameters<typeof layoutPages>[1]) {
   const { brush, paper } = options.appearance;
   const font = brush === "mincho" || !ALL_BRUSHES.some((id) => id === brush)
-    ? loadOutputFont() : document.fonts.load(`14px ${brushFamily(brush, true)}`,
-      `${fontSample(options)}${options.book ? `0123456789…${options.book.contentsTitle}${options.book.untitled}` : ""}`);
+    ? loadOutputFont() : loadBrushFont(brush).then(() => document.fonts.load(`14px ${brushFamily(brush, true)}`,
+      `${fontSample(options)}${options.book ? `0123456789…${options.book.contentsTitle}${options.book.untitled}` : ""}`));
   const paperLayers = options.surface === "white" ? [] : [loadTexture(paperGrain(paper)), loadTexture(paperTexture(paper))];
   await Promise.all([font, ...paperLayers]);
   const { node, context } = canvas(1, 1);

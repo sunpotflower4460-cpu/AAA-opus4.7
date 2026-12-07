@@ -1,55 +1,3 @@
-.ts-note-link {
-  min-height: 44px;
-  color: var(--color-ink-muted, #625750);
-  font: 0.8125rem var(--font-mincho, serif);
-  text-underline-offset: 4px;
-}
-.ts-note-link:hover { text-decoration: underline; }
-
-.ts-book-entry {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 44px;
-  max-width: 100%;
-  padding: 6px 10px;
-  border: 1px solid rgba(92, 70, 42, 0.23);
-  border-radius: 6px 9px 7px 8px;
-  background: rgba(251, 246, 234, 0.54);
-  color: var(--text-body);
-  font: 0.875rem/1.45 var(--font-mincho, serif);
-  text-align: start;
-  overflow-wrap: anywhere;
-}
-.ts-book-entry svg {
-  flex: none;
-  width: 1.1em;
-  height: 1.1em;
-  color: #7d633c;
-}
-.ts-book-entry:hover { border-color: #8a6e47; }
-.ts-book-entry:focus-visible { outline: 2px solid #6e542d; outline-offset: 3px; }
-
-.ts-dialog {
-  --ts-primary-ink: #34382d;
-  --ts-left-padding: max(env(safe-area-inset-left), 16px);
-  --ts-right-padding: max(env(safe-area-inset-right), 16px);
-  --ts-bottom-padding: max(env(safe-area-inset-bottom), 34px);
-  position: fixed;
-  z-index: 90;
-  inset: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  scroll-padding-block-start: calc(max(env(safe-area-inset-top), 13px) + 64px);
-  background-color: var(--paper-base);
-  background-image: var(--washi-grain), var(--zanshin-paper-light);
-  background-size: 512px 512px, auto;
-  color: var(--ink);
-  padding: max(env(safe-area-inset-top), 13px) var(--ts-right-padding)
-    var(--ts-bottom-padding) var(--ts-left-padding);
-  outline: none;
-}
-.ts-inner { width: min(100%, 40rem); margin-inline: auto; display: grid; gap: 21px; }
 .ts-bar {
   position: sticky;
   /* Sticky offsets start inside the dialog's padding, which already clears the safe area. */
@@ -86,21 +34,6 @@
   flex-wrap: wrap;
   gap: 5px 13px;
 }
-.ts-inner h2 { font: 1.25rem/1.4 var(--font-mincho, serif); }
-.ts-inner button, .ts-inner a[href] {
-  min-height: 44px;
-  max-width: 100%;
-  padding: 8px 13px;
-  border: 1px solid rgba(92, 70, 42, 0.22);
-  border-radius: 9px 12px 10px 13px;
-  background: rgba(251, 246, 234, 0.74);
-  color: var(--ink);
-  font-family: var(--font-display);
-  overflow-wrap: anywhere;
-}
-.ts-inner button:disabled { opacity: 0.62; cursor: default; }
-.ts-inner button:hover:not(:disabled), .ts-inner a[href]:hover { border-color: #6e5738; }
-.ts-inner .ts-primary { background: var(--ink); color: var(--paper-light); border-color: var(--ink); }
 .ts-inner .ts-back {
   display: inline-flex;
   align-items: center;
@@ -118,9 +51,6 @@
   border-inline-start: 1px solid;
   border-block-end: 1px solid;
   rotate: 45deg;
-}
-.ts-inner :is(button, a, select, input, textarea, summary, [tabindex="0"]):focus-visible {
-  outline: 2px solid #6e542d; outline-offset: 3px;
 }
 .ts-inner :is(p, pre, label, textarea, summary, dt, dd) { overflow-wrap: anywhere; }
 .ts-inner pre { white-space: pre-wrap; font-family: inherit; }
@@ -719,14 +649,6 @@
 .ts-output-status { flex-basis: 100%; color: var(--text-body); font-size: 0.875rem; }
 .ts-output-status:empty { position: absolute; }
 .ts-quiet-copy { color: var(--text-soft); font-size: 0.875rem; }
-.ts-purchase { display: grid; gap: 13px; padding: 21px; background: #fffaf0; border: 1px solid #b8a78c; }
-.ts-erase-complete { position: relative; z-index: 2; padding: 13px; background: #fffaf0; color: #302922; text-align: center; }
-
-@font-face { font-family: "Tsuzuri-BR01"; src: url("/fonts/tsuzuri/YujiMai-Regular.ttf") format("truetype"); font-display: swap; }
-@font-face { font-family: "Tsuzuri-BR02"; src: url("/fonts/tsuzuri/KaiseiOpti-Regular.ttf") format("truetype"); font-display: swap; }
-@font-face { font-family: "Tsuzuri-BR03"; src: url("/fonts/tsuzuri/ZenKurenaido-Regular.ttf") format("truetype"); font-display: swap; }
-@font-face { font-family: "Tsuzuri-BR04"; src: url("/fonts/tsuzuri/Yomogi-Regular.ttf") format("truetype"); font-display: swap; }
-
 .ts-paper[data-ink="soft"] .ts-reading { color: color-mix(in srgb, var(--book-ink) 87%, var(--book-ground)); }
 .ts-paper[data-cover-direction="vertical"] .ts-cover h2 {
   writing-mode: vertical-rl; justify-self: end; max-height: 12rem; overflow: auto;
@@ -748,25 +670,6 @@
 
 .ts-neutral-papers .ts-paper { --book-ground: #f8f5ee !important; --book-ink: #26221e !important; }
 .ts-neutral-papers .ts-paper-texture { filter: grayscale(1); }
-.editor-paper[data-ts-everyday] {
-  background-color: var(--ts-everyday-paper) !important;
-  background-image: var(--ts-everyday-edge), var(--ts-everyday-grain), var(--ts-everyday-texture) !important;
-  background-repeat: repeat-x, repeat, no-repeat !important;
-  background-size: var(--washi-grain-size) var(--washi-edge-height), var(--washi-grain-size) var(--washi-grain-size), 100% 100% !important;
-  background-blend-mode: normal !important;
-}
-.editor-paper[data-ts-everyday] :is(.note-title-input, .writing-textarea, .reading-prose, .reading-paragraph, .read-mode-title,
-  .read-mode-body, .zanshin-date-stamp, .zanshin-date-stamp *) {
-  color: var(--ts-everyday-ink) !important;
-  text-shadow: none;
-}
-.editor-paper[data-ts-everyday] :is(.note-title-input, .writing-textarea) {
-  caret-color: var(--ts-everyday-ink);
-}
-.editor-paper[data-ts-everyday] :is(.note-title-input, .writing-textarea)::placeholder {
-  color: var(--ts-everyday-ink) !important;
-  opacity: 0.72 !important;
-}
 .ts-draft-fields { display: grid; gap: 21px; }
 .ts-retained-view:not([hidden]) { display: contents; }
 .ts-inner, .ts-controls, .ts-list, .ts-draft-fields { grid-template-columns: minmax(0, 1fr); }
