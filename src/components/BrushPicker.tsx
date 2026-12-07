@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { loadBrushPreviews } from "../lib/brushFonts";
 import { BRUSHES, setBrush, useBrush, useBrushWriteFailed } from "../lib/brushPreference";
 import { useI18n } from "../i18n/useI18n";
 import type { BrushId } from "../lib/brushPreference";
@@ -48,7 +49,10 @@ export function BrushPicker({ variant = "icon", className = "" }: Props) {
       <button
         ref={triggerRef}
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          loadBrushPreviews();
+          setOpen(true);
+        }}
         aria-haspopup="dialog"
         aria-label={copy.brushCurrent({ brushName: currentName })}
         title={copy.brush}

@@ -2,7 +2,6 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "re
 import type { Note } from "../types/note";
 import { isRetryableSaveFailure, type SaveResult } from "../lib/storage";
 import { useI18n } from "../i18n/useI18n";
-import { readLibrary } from "../tsuzuri/repository";
 import { tsuzuriMessages } from "../tsuzuri/messages";
 import { useEverydaySurface } from "../tsuzuri/everyday";
 import { countGraphemes } from "../lib/graphemes";
@@ -149,7 +148,7 @@ export function NoteEditor({
   // 別のノートを開いたとき（id が変わったとき）にだけ走らせたいので、
   // title / body は依存に含めない（編集中の毎入力で再フォーカスさせないため）。
   // 同時に、前のノートで出ていた保存状態を引き継がないようリセットする。
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (savedTimer.current) {
       window.clearTimeout(savedTimer.current);
       savedTimer.current = null;
@@ -239,7 +238,7 @@ export function NoteEditor({
 
   return (
     <div
-      className="zanshin-editor mx-auto flex min-h-full w-full max-w-[560px] flex-1 flex-col pt-gr-3 animate-washiFade"
+      className="zanshin-editor mx-auto flex min-h-full w-full max-w-[560px] flex-1 flex-col pt-gr-3"
       data-keyboard={keyboardOpen ? "open" : "closed"}
     >
       <header className="zanshin-screen-bar flex items-center justify-between gap-gr-4">
@@ -466,7 +465,7 @@ function DeleteConfirm({
   const [bookCount, setBookCount] = useState<number | null>(null);
   useEffect(() => {
     let live = true;
-    if (typeof indexedDB !== "undefined") void readLibrary().then((value) => {
+    if (typeof indexedDB !== "undefined") void import("../tsuzuri/repository").then(({ readLibrary }) => readLibrary()).then((value) => {
       if (live && value.kind === "ready") {
         const current = new Set(value.library.books.map((book) => book.editionId));
         setBookCount(value.library.editions.filter((edition) => current.has(edition.id) &&

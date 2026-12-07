@@ -86,17 +86,12 @@ export default {
           "0%": { opacity: "0", transform: "translateY(13px)" },
           "100%": { opacity: "1", transform: "translateY(0)" },
         },
-        washiFade: {
-          "0%": { opacity: "0" },
-          "100%": { opacity: "1" },
-        },
       },
       animation: {
         breath: "breath 5.4s ease-in-out infinite",
         breathDot: "breathDot 2.8s ease-in-out infinite",
         fadeIn: "fadeIn 420ms ease-out both",
         softUp: "softUp 360ms cubic-bezier(0.22, 0.61, 0.36, 1) both",
-        washiFade: "washiFade 600ms ease-out both",
       },
     },
   },

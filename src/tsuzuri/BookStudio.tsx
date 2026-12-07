@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { loadBrushPreviews } from "../lib/brushFonts";
 import { listProtectedRecoveryCandidates } from "../lib/storage";
 import type { Note } from "../types/note";
 import { useI18n } from "../i18n/useI18n";
@@ -26,6 +27,7 @@ import { StylePicker } from "./StylePicker";
 import { OutputStudio, type OutputKind, type OutputRequest } from "./OutputStudio";
 import { validLibrary } from "./validation";
 import { adoptLibraryCandidate, LibraryError, readLibrary, readLibraryRecords, sameLibrary, writeLibrary, type RestoreJournal } from "./repository";
+import "./studio.css";
 
 type View = "shelf" | "choose" | "draft" | "read" | "output" | "data" | "sample" | "everyday";
 type OutputOrigin = "shelf" | "sample" | "read";
@@ -142,6 +144,10 @@ export default function BookStudio(props: Props) {
       setStatus("invalidLibrary");
     }
   }, [applyLibrary]);
+
+  useEffect(() => {
+    loadBrushPreviews();
+  }, []);
 
   useEffect(() => {
     let cancelled = false;

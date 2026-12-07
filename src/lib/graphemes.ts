@@ -20,6 +20,8 @@ export function countGraphemes(text: string): number | null {
 }
 
 export function truncateGraphemes(text: string, max: number): string {
+  // A grapheme occupies at least one UTF-16 code unit.
+  if (text.length <= max) return text;
   const parts = graphemes(text);
   if (!parts) return text;
   let count = 0;

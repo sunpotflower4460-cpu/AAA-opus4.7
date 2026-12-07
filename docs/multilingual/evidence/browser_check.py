@@ -156,9 +156,16 @@ def regular_flow(browser, origin, locale, viewport, output):
     page.goto(origin)
     expect(page.locator("html")).to_have_attribute("lang", locale)
     assert page.evaluate("(key)=>localStorage.getItem(key)", MODE) == ("horizontal" if locale == "en" else "vertical")
+    wordmark = page.get_by_role("heading", name="残心" if locale == "ja" else "Zanshin", exact=True)
+    assert wordmark.evaluate("""async element => {
+      const faces = await document.fonts.load('32px "Zanshin Wordmark"', element.textContent);
+      return getComputedStyle(element).fontFamily.includes('Zanshin Wordmark') &&
+        faces.length > 0 && faces.every(face => face.status === 'loaded');
+    }""")
     title = "窓辺の月" if locale == "ja" else "Moon through the window"
     body = CASES["MLT01" if locale == "ja" else "MLT02"]["body"]
     action(page, copy["new"]).click()
+    expect(page.locator(".writing-textarea")).to_be_focused()
     editor(page, copy, title, body)
     expect(page.locator(".writing-textarea")).to_have_attribute("lang", "")
     expect(page.locator(".writing-textarea")).to_have_attribute("dir", "auto")

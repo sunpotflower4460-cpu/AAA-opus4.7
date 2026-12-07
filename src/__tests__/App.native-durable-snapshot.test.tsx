@@ -487,6 +487,8 @@ describe("App native durable snapshot", () => {
     renderApp();
     expect(container.querySelector('[data-testid="native-recovery-checking"]')).not.toBeNull();
     expect(container.textContent).toContain("復旧候補と同じ正本");
+    const compose = container.querySelector<HTMLButtonElement>(".zanshin-compose-button");
+    expect(compose?.disabled).toBe(true);
 
     // probe本体はqueueMicrotaskで開始される。resolver生成前にresolveするとテストだけが
     // 永久pendingになるため、実際にnative readが始まったことを確認してから競合を再現する。
@@ -503,6 +505,7 @@ describe("App native durable snapshot", () => {
 
     expect(container.querySelector('[data-testid="native-recovery-checking"]')).toBeNull();
     expect(container.textContent).not.toContain(copy.storageRecoveryTitle);
+    expect(compose?.disabled).toBe(false);
     expect(hasButton(container, copy.storageRecoverySave)).toBe(false);
     expect(durable.persist).toHaveBeenCalledWith(candidate);
 

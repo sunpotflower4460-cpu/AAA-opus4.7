@@ -9,7 +9,8 @@ import {
   adoptSource, bindDraft, blankDraft, bookOriginalText, editionDraft, emptyLibrary, editionText, removeBook, sourceChanged,
 } from "../model";
 import { eraseLibrary, readLibrary, readLibraryRecords, writeLibrary } from "../repository";
-import { eraseAllData, resumeInterruptedErase } from "../erase";
+import { eraseAllData } from "../erase";
+import { resumeInterruptedErase } from "../eraseMarker";
 import { preserveUneditedText, selectedOriginal } from "../originalText";
 import { validLibrary } from "../validation";
 
