@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { observePaperTouch } from "../lib/paperTouch";
 import { ZanshinMoon } from "./ZanshinMoon";
 
 type Props = {
@@ -32,8 +33,14 @@ export function AppShell({ children }: Props) {
     };
   }, []);
 
+  const shell = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = shell.current;
+    if (root) return observePaperTouch(root);
+  }, []);
+
   return (
-    <div className="relative min-h-screen min-h-[100dvh] w-full">
+    <div ref={shell} className="relative min-h-screen min-h-[100dvh] w-full">
       <div className="zanshin-fibers" aria-hidden="true" />
       <div className="zanshin-status-cover" aria-hidden="true" ref={statusCover} />
       <ZanshinMoon />

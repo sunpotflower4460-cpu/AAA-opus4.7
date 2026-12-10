@@ -1,7 +1,7 @@
 import { useId } from "react";
 import type { Note } from "../types/note";
 import { useI18n } from "../i18n/useI18n";
-import { cardImperfection } from "../lib/inkJitter";
+import { cardImperfection, notePaperPosition } from "../lib/inkJitter";
 import { getCardDisplay } from "../lib/noteDisplay";
 import { ZanshinDateStamp } from "./ZanshinDateStamp";
 
@@ -28,23 +28,23 @@ export function NoteCard({ note, onOpen, query = "", formatCreationDate }: Props
     <button
       type="button"
       data-note-id={note.id}
+      data-paper-touch="note"
       onClick={() => onOpen(note.id)}
       aria-labelledby={nameReferences}
       style={
         {
           "--card-tilt": `${imperfection.tiltDeg}deg`,
           "--card-radius": imperfection.radius,
+          "--note-paper-position": notePaperPosition(note.id),
         } as React.CSSProperties
       }
       className="
         group relative block w-full text-left
         rounded-[13px] paper-card zanshin-note-card
         pl-gr-5 pr-gr-5 py-gr-5
-        transition-soft
-        hover:-translate-y-[1px]
-        active:translate-y-0 active:scale-[0.997]
       "
     >
+      <span className="paper-contact" aria-hidden="true" />
       <div className="flex items-start gap-gr-3">
         {/*
          * Phase 28 はカード直下要素を position: relative !important にするため、

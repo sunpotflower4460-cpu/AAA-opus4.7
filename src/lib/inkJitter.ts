@@ -23,6 +23,12 @@ export function seededRandom(seed: string): () => number {
   };
 }
 
+/** A note keeps the same part of the paper grain when reopened or reordered. */
+export function notePaperPosition(id: string): string {
+  const rand = seededRandom(`${id}:paper`);
+  return `${Math.floor(rand() * 400)}px ${Math.floor(rand() * 400)}px`;
+}
+
 const between = (r: number, min: number, max: number) => min + r * (max - min);
 
 export type LineWobble = {

@@ -33,9 +33,9 @@ export function SampleStudio({ id, locale, c, basicOnly, startLabel, canStart, o
       <div className="ts-sample-navigation">
         {appearance.format === "BK02" && <button type="button" onClick={() => setOverview(!overview)}>{overview ? c.reading : c.overview}</button>}
         {(appearance.format !== "BK02" || !overview) && <div className="ts-row ts-paging">
-          <button type="button" disabled={index === 0} onClick={() => setIndex(index - 1)}>{c.previousPage}</button>
+          <button type="button" data-paper-touch="page" disabled={index === 0} onClick={() => setIndex(index - 1)}>{c.previousPage}</button>
           <span aria-live="polite">{index + 1} / {text.length}</span>
-          <button type="button" disabled={index >= text.length - 1} onClick={() => setIndex(index + 1)}>{c.nextPage}</button>
+          <button type="button" data-paper-touch="page" disabled={index >= text.length - 1} onClick={() => setIndex(index + 1)}>{c.nextPage}</button>
         </div>}
       </div>
       {appearance.format === "BK02" && overview ? (
@@ -43,7 +43,7 @@ export function SampleStudio({ id, locale, c, basicOnly, startLabel, canStart, o
           {text.map((piece, n) => <button type="button" key={n} onClick={() => { setIndex(n); setOverview(false); }}>
             <span>{n + 1}</span><span lang="">{piece.body}</span></button>)}
         </div>
-      ) : <BookPage text={text[index]} appearance={appearance} cover={index === 0 ? cover : undefined} />}
+      ) : <BookPage text={text[index]} appearance={appearance} pageIndex={index} cover={index === 0 ? cover : undefined} />}
       <button className="ts-primary ts-shelf-create" type="button" disabled={!canStart} onClick={onTry}>{startLabel}</button>
       {!basicOnly && <>
         <StylePicker appearance={appearance} cover={cover} text={text[index]} presets={[]} c={c} owned={false} update={update} />
