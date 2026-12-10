@@ -45,7 +45,7 @@ export class AppErrorBoundary extends Component<Props, State> {
     const hasUnsavedEdits = originals.some(({ kind }) => kind === "edited");
 
     return (
-      <div lang={locale} className="flex min-h-dvh items-start justify-center px-gr-4 py-gr-6 text-center sm:items-center">
+      <div lang={locale} className="flex min-h-screen min-h-dvh items-start justify-center px-gr-4 py-gr-6 text-center sm:items-center">
         <div
           className="w-full max-w-[460px] border border-[color:var(--color-line)] bg-paper px-gr-4 py-gr-5 shadow-paper-soft sm:px-gr-5"
           style={{ borderRadius: "8px 16px 9px 14px" }}

@@ -423,7 +423,7 @@ body::after {
  * 画面内に収め、足りなければシート内だけをスクロールさせる。
  */
 .zanshin-brush-sheet {
-  max-height: calc(100dvh - 2 * max(env(safe-area-inset-top), 16px));
+  max-height: calc(100vh - 2 * max(env(safe-area-inset-top), 16px));
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
@@ -755,7 +755,7 @@ body::after {
  * 小さい画面・大きな文字でも、本文・両方の操作へ届く。高さを画面内に収め、足りなければダイアログ内でスクロール。
  */
 .zanshin-delete-dialog {
-  max-height: calc(100dvh - 2 * max(env(safe-area-inset-top), 16px));
+  max-height: calc(100vh - 2 * max(env(safe-area-inset-top), 16px));
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -774,7 +774,8 @@ textarea.note-title-input {
   width: 100%;
   resize: none;
   overflow: hidden;
-  min-height: 1.6em;
+  /* A one-line title is still a full touch target. */
+  min-height: max(1.6em, 44px);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -920,4 +921,19 @@ textarea.note-title-input {
 
 .zanshin-nav-button svg {
   flex-shrink: 0;
+}
+
+/* ───────── 古い iOS（15.3 以前）向けの代わり ─────────
+ * dvh と overflow-wrap: anywhere を解釈できない版では、指定そのものが無視される。
+ */
+/* A line containing env() cannot fall back to an earlier line, so the newer unit is opted into. */
+@supports (height: 1dvh) {
+  .zanshin-brush-sheet,
+  .zanshin-delete-dialog { max-height: calc(100dvh - 2 * max(env(safe-area-inset-top), 16px)); }
+}
+@supports not (height: 1dvh) {
+  .zanshin-editor[data-keyboard="closed"] .writing-textarea { min-height: 42vh; }
+}
+@supports not (overflow-wrap: anywhere) {
+  body { word-break: break-word; }
 }

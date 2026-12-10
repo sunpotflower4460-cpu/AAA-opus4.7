@@ -268,6 +268,11 @@
   background: transparent;
   color: var(--book-ink);
 }
+/* iOS 14 has no aspect-ratio; a spacer keeps the cover and the PDF page from collapsing. */
+@supports not (aspect-ratio: 1 / 1) {
+  .ts-inner .ts-cover-card::after { content: ""; display: block; padding-top: 133.333%; }
+  .ts-output-paper::after { content: ""; display: block; padding-top: calc(100% / var(--ts-page-ratio)); }
+}
 .ts-cover-card::before {
   content: "";
   position: absolute;
@@ -535,11 +540,15 @@
 .ts-output-paper {
   position: relative;
   justify-self: center;
-  inline-size: min(100%, 26rem, calc(min(59svh, 36rem) * var(--ts-page-ratio)));
+  inline-size: min(100%, 26rem, calc(min(59vh, 36rem) * var(--ts-page-ratio)));
   min-width: 0;
   aspect-ratio: var(--ts-page-ratio);
   background: #fffefb;
   box-shadow: 0 0 0 1px #947b4633, 1px 5px 14px #30292222;
+}
+/* A value built from variables cannot fall back to an earlier line, so newer units are opted into. */
+@supports (height: 1svh) {
+  .ts-output-paper { inline-size: min(100%, 26rem, calc(min(59svh, 36rem) * var(--ts-page-ratio))); }
 }
 .ts-output-page-canvas { position: absolute; inset: 0; }
 .ts-output-paper canvas {
@@ -548,10 +557,13 @@
   block-size: 100%;
 }
 .ts-pdf-workspace {
-  --ts-live-paper-height: clamp(138px, 43svh - var(--ts-keyboard-bottom, 0px), 32rem);
+  --ts-live-paper-height: clamp(138px, 43vh - var(--ts-keyboard-bottom, 0px), 32rem);
   display: grid;
   gap: 8px;
   min-width: 0;
+}
+@supports (height: 1svh) {
+  .ts-pdf-workspace { --ts-live-paper-height: clamp(138px, 43svh - var(--ts-keyboard-bottom, 0px), 32rem); }
 }
 .ts-pdf-workspace .ts-output-paper {
   inline-size: min(100%, 26rem, calc(var(--ts-live-paper-height) * var(--ts-page-ratio)));
@@ -681,9 +693,12 @@
 }
 @media (min-width: 740px) and (min-height: 530px) {
   .ts-pdf-workspace {
-    --ts-live-paper-height: clamp(138px, 58svh - var(--ts-keyboard-bottom, 0px), 36rem);
+    --ts-live-paper-height: clamp(138px, 58vh - var(--ts-keyboard-bottom, 0px), 36rem);
     grid-template-columns: minmax(0, 1fr) minmax(12rem, 0.56fr);
     align-items: start;
+  }
+  @supports (height: 1svh) {
+    .ts-pdf-workspace { --ts-live-paper-height: clamp(138px, 58svh - var(--ts-keyboard-bottom, 0px), 36rem); }
   }
 }
 .ts-output-text > summary { color: var(--text-body); font-size: 0.875rem; }
